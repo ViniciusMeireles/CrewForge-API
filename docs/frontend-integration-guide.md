@@ -406,6 +406,7 @@ Content-Type: application/json
   },
   "organization": {
     "name": "My Organization",
+    "slug": "my-organization",
     "profile": {
       "website": "https://example.com",
       "description": "Optional description"
@@ -413,6 +414,8 @@ Content-Type: application/json
   }
 }
 ```
+
+`organization.slug` is required and unique: the API does not generate it from `name`.
 
 **Response (201):**
 ```json
