@@ -359,6 +359,7 @@ event-specific ids — never emails, passwords or tokens.
 | `organization.login`, `invitation.accepted`, `member.readmitted` | INFO | Yes |
 | `account.blocked_sign_in` | WARNING | No |
 | `organization.suspended_context_refused` (with `organization_id`) | INFO | No |
+| `billing.write_refused` (with `organization_id` and `status`; every request while `suspended`) | INFO | No |
 | `impersonation.started` / `impersonation.ended` / `impersonation.expired` | INFO | No (the account events are recorded separately) |
 
 **Persisted** events are also stored as Audit Events (`apps/audit`) whenever the event name

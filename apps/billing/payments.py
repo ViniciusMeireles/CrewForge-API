@@ -732,6 +732,7 @@ def close_subscription(
 def end_for_deleted_organization(
     organization: Organization, *, request=None, actor_member=None
 ) -> None:
+    Organization.objects.select_for_update(no_key=True).get(pk=organization.pk)
     subscription = (
         Subscription.objects.select_for_update(of=('self',))
         .select_related('plan', 'organization')
@@ -1028,13 +1029,34 @@ def sync_invoice(payment_id: str) -> Invoice | None:
         return None
     subscription = _locked(_find_subscription(payment, gateway.name).pk)
     invoice = _apply_payment(gateway, subscription, payment)
+    if _would_get_worse(subscription, delinquency.today()):
+        try:
+            _reread_counting_invoices(subscription, known=invoice)
+        except GatewayError:
+            logger.warning(
+                'billing.delinquency_skipped', extra={'subscription': subscription.pk}
+            )
+            return invoice
     delinquency.refresh_delinquency(subscription)
     return invoice
 
 
-def _reread_counting_invoices(subscription: Subscription) -> None:
+def _would_get_worse(subscription: Subscription, day: date) -> bool:
+    if not enforcement.is_enabled() or not subscription.is_paid:
+        return False
+    state = delinquency.evaluate(delinquency.counting_invoices(subscription), day)
+    return delinquency.severity(state.status) > delinquency.severity(
+        subscription.status
+    )
+
+
+def _reread_counting_invoices(
+    subscription: Subscription, known: Invoice | None = None
+) -> None:
     gateway = get_gateway()
     for invoice in delinquency.counting_invoices(subscription):
+        if known is not None and invoice.pk == known.pk:
+            continue
         payment = gateway.get_payment(invoice.gateway_id)
         if payment is not None:
             _apply_payment(gateway, subscription, payment)
@@ -1048,11 +1070,10 @@ def progress_delinquency(subscription_id: int, day: date | None = None) -> str:
         return UNCHANGED
     before = subscription.status
     state = delinquency.evaluate(delinquency.counting_invoices(subscription), day)
-    worse = delinquency.severity(state.status) > delinquency.severity(before)
     closing = state.status == SubscriptionStatusChoices.SUSPENDED and (
         state.since is not None and delinquency.warning_is_due(state.since, day)
     )
-    if worse or closing:
+    if closing or _would_get_worse(subscription, day):
         _reread_counting_invoices(subscription)
     delinquency.refresh_delinquency(subscription, day)
     since = subscription.delinquent_since

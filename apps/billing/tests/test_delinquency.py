@@ -408,6 +408,37 @@ class ProgressTestCase(DelinquencyTestCase):
         self.assertEqual(self.subscription.status, 'active')
         self.assertEqual(Invoice.objects.get().status, 'paid')
 
+    def lost_payment(self):
+        paid = add_overdue(self.paid, days=7)
+        newer = add_overdue(self.paid, days=2)
+        self.fake_gateway.set_status(paid.gateway_id, 'paid')
+        return newer
+
+    def test_syncing_one_invoice_repairs_the_others_before_restricting(self):
+        newer = self.lost_payment()
+        with (
+            self.at(newer.due_date + timedelta(days=3)),
+            mock.patch('apps.billing.emails.queue_billing_email') as queue,
+        ):
+            payments.sync_invoice(newer.gateway_id)
+        self.assertEqual(self.subscription.status, 'past_due')
+        self.assertEqual(self.subscription.delinquent_since, newer.due_date)
+        self.assertNotIn('OrganizationRestrictedEmail', self.queued(queue))
+
+    def test_syncing_keeps_the_status_when_the_others_cannot_be_read(self):
+        newer = self.lost_payment()
+        payment = self.fake_gateway.get_payment(newer.gateway_id)
+        with (
+            self.at(newer.due_date + timedelta(days=3)),
+            mock.patch(
+                'apps.billing.gateways.fake.FakeGateway.get_payment',
+                side_effect=[payment, GatewayError('down')],
+            ),
+            self.assertLogs('apps.billing.payments', level='WARNING'),
+        ):
+            payments.sync_invoice(newer.gateway_id)
+        self.assertEqual(self.subscription.status, 'past_due')
+
     def test_a_payment_found_at_the_closure_keeps_the_subscription(self):
         overdue = add_overdue(self.paid, days=53)
         tasks.progress()
