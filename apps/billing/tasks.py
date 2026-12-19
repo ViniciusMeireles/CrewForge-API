@@ -6,13 +6,14 @@ from datetime import timedelta
 from celery import shared_task
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from apps.audit.models.audit_event import AuditEvent
-from apps.billing import payments
-from apps.billing.choices import SubscriptionStatusChoices
+from apps.billing import enforcement, payments
+from apps.billing.choices import DELINQUENT_STATUSES, SubscriptionStatusChoices
 from apps.billing.entitlements import AUDIT_RETENTION_DAYS, value
-from apps.billing.exceptions import UnknownGatewayPayment
+from apps.billing.exceptions import GatewayUnavailableError, UnknownGatewayPayment
 from apps.billing.gateways import get_gateway
 from apps.billing.gateways.base import GatewayError, GatewayRejected
 from apps.billing.models.gateway_event import GatewayEvent
@@ -64,6 +65,8 @@ PAYMENT_EVENTS = frozenset(
         'PAYMENT_RESTORED',
         'PAYMENT_REFUNDED',
         'PAYMENT_CHARGEBACK_REQUESTED',
+        'PAYMENT_CHARGEBACK_DISPUTE',
+        'PAYMENT_AWAITING_CHARGEBACK_REVERSAL',
     }
 )
 RECONCILE_WINDOW_DAYS = 40
@@ -153,7 +156,42 @@ def apply_period_end():
     ids = Subscription.objects.filter(
         current_period_end__lte=timezone.now(), cycle__isnull=False
     ).values_list('pk', flat=True)
-    return sum(payments.apply_period_end(pk) for pk in list(ids))
+    applied = 0
+    for pk in list(ids):
+        try:
+            applied += payments.apply_period_end(pk)
+        except GatewayUnavailableError:
+            logger.warning('billing.period_end_failed', extra={'subscription': pk})
+    return applied
+
+
+def delinquency_candidates():
+    counting = Invoice.objects.counting().filter(subscription=OuterRef('pk'))
+    return Subscription.objects.filter(
+        Q(status__in=DELINQUENT_STATUSES) | Exists(counting), cycle__isnull=False
+    )
+
+
+def progress() -> dict[str, int]:
+    outcomes: dict[str, int] = defaultdict(int)
+    for pk in list(
+        delinquency_candidates().order_by('pk').values_list('pk', flat=True)
+    ):
+        outcomes['checked'] += 1
+        try:
+            outcomes[payments.progress_delinquency(pk)] += 1
+        except GatewayError, GatewayUnavailableError:
+            outcomes['skipped'] += 1
+            logger.warning('billing.delinquency_skipped', extra={'subscription': pk})
+    logger.info('billing.delinquency_progressed', extra=dict(outcomes))
+    return dict(outcomes)
+
+
+@shared_task(ignore_result=True)
+def progress_delinquency():
+    if not enforcement.is_enabled():
+        return {}
+    return progress()
 
 
 @shared_task(ignore_result=True)

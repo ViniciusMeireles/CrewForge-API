@@ -15,3 +15,17 @@ class OrganizationSuspended(CodedErrorMixin, PermissionDenied):
     default_detail = _('This organization is suspended. Contact support.')
     default_code = 'organization_suspended'
     error_code = ErrorCode.ORGANIZATION_SUSPENDED
+
+
+class BillingRestricted(CodedErrorMixin, PermissionDenied):
+    default_detail = _('This organization is read-only. Ask its owner for details.')
+    default_code = 'billing_restricted'
+    error_code = ErrorCode.BILLING_RESTRICTED
+
+
+class BillingSuspended(CodedErrorMixin, PermissionDenied):
+    default_detail = _(
+        'This organization is unavailable right now. Ask its owner for details.'
+    )
+    default_code = 'billing_suspended'
+    error_code = ErrorCode.BILLING_SUSPENDED

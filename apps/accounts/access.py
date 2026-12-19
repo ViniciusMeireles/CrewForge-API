@@ -6,6 +6,7 @@ from apps.accounts.choices import MemberRoleChoices, StoredFileAccess
 
 if TYPE_CHECKING:
     from apps.accounts.models.member import Member
+    from apps.accounts.models.organization import Organization
 
 
 class Action(StrEnum):
@@ -49,6 +50,8 @@ MINIMUM_ROLE: dict[Action, str] = {
 FEATURE_REQUIRED: dict[Action, str] = {
     Action.AUDIT_READ: 'audit',
 }
+
+BILLING_ACTIONS = frozenset({Action.BILLING_MANAGE, Action.BILLING_READ})
 
 FILE_ACCESS_ROLE: dict[str, str] = {
     StoredFileAccess.MEMBERS_ORGANIZATION: MemberRoleChoices.MEMBER,
@@ -138,10 +141,33 @@ def plan_allows(actor: Member, action: Action) -> bool:
     return has_feature(actor, feature)
 
 
+def billing_allows(actor: Member, action: Action) -> bool:
+    if action in BILLING_ACTIONS:
+        return True
+    from apps.billing.enforcement import SUSPENDED, is_enabled, organization_status
+
+    return not is_enabled() or organization_status(actor.organization) != SUSPENDED
+
+
+def can_enter(organization: Organization, role: str | None) -> bool:
+    """A billing suspension only lets the Owner in; a platform one, nobody."""
+    if organization.is_suspended:
+        return False
+    if role == MemberRoleChoices.OWNER:
+        return True
+    from apps.billing.enforcement import SUSPENDED, organization_status
+
+    return organization_status(organization) != SUSPENDED
+
+
 def authorize(actor: Member | None, action: Action, target: Any = None) -> bool:
     if actor is None or not actor.is_active:
         return False
-    return _role_allows(actor, action, target) and plan_allows(actor, action)
+    return (
+        _role_allows(actor, action, target)
+        and plan_allows(actor, action)
+        and billing_allows(actor, action)
+    )
 
 
 def role_allows(actor: Member | None, action: Action, target: Any = None) -> bool:

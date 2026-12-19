@@ -58,6 +58,7 @@ class Invoice(BaseModel):
     period_end = models.DateTimeField(
         null=True, blank=True, verbose_name=_('Period end')
     )
+    disputed_at = models.DateField(null=True, blank=True, verbose_name=_('Disputed at'))
     nfse_number = models.CharField(
         max_length=50, blank=True, default='', verbose_name=_('NFS-e number')
     )
@@ -84,6 +85,10 @@ class Invoice(BaseModel):
             models.Index(
                 fields=['subscription', '-issued_at'],
                 name='billing_invoice_sub_issued',
+            ),
+            models.Index(
+                fields=['subscription', 'status', 'due_date'],
+                name='billing_invoice_sub_status_due',
             ),
         ]
 

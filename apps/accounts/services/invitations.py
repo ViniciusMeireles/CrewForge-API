@@ -136,7 +136,7 @@ def lock_acceptable_invitation(
             .get_or_none()
         )
         if invitation is not None:
-            invitation.ensure_organization_not_suspended()
+            invitation.ensure_organization_accepts_members()
             is_acceptable, message = invitation.is_acceptable()
             if not is_acceptable:
                 raise InvitationRefusedError(message)
@@ -154,7 +154,7 @@ def accept_invitation(
     with transaction.atomic():
         invitation = lock_invitation(invitation_pk=invitation_pk)
         check(invitation)
-        invitation.ensure_organization_not_suspended()
+        invitation.ensure_organization_accepts_members()
         is_acceptable, message = invitation.is_acceptable()
         if not is_acceptable:
             raise InvitationRefusedError(message)

@@ -214,9 +214,13 @@ class BillingOverviewTestCase(OrganizationBillingTestCase):
         make_paid(deleted)
         by_organization = Subscription.objects.filter
         by_organization(organization=negotiated).update(
-            negotiated_price=Decimal('50.00'), status='past_due'
+            negotiated_price=Decimal('50.00'),
+            status='past_due',
+            delinquent_since=timezone.localdate(),
         )
-        by_organization(organization=suspended).update(status='suspended')
+        by_organization(organization=suspended).update(
+            status='suspended', delinquent_since=timezone.localdate()
+        )
         deleted.is_active = False
         deleted.save(update_fields=['is_active'])
         by_organization(organization=OrganizationFactory()).update(

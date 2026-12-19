@@ -178,7 +178,13 @@ class SessionSubscriptionTestCase(APITestCaseMixin, APITestCase):
                 self.assertTrue(data['member']['access']['billing'])
                 self.assertEqual(
                     set(data['subscription']),
-                    {'status', 'plan', 'trial_ends_at', 'is_complimentary'},
+                    {
+                        'status',
+                        'plan',
+                        'trial_ends_at',
+                        'is_complimentary',
+                        'delinquency',
+                    },
                 )
                 self.assertEqual(
                     data['subscription']['status'], SubscriptionStatusChoices.ACTIVE

@@ -19,12 +19,12 @@ from apps.billing.authentication import AsaasWebhookAuthentication
 from apps.billing.choices import BillingCycleChoices, GatewayChoices
 from apps.billing.gateways.asaas import AsaasGateway
 from apps.billing.models.gateway_event import GatewayEvent
-from apps.billing.models.invoice import Invoice
 from apps.billing.models.plan import Plan
 from apps.billing.models.subscription import Subscription
 from apps.billing.permissions import BillingManagePermission, BillingPermission
 from apps.billing.serializers import (
     BillingProfileSerializer,
+    CancelRequestSerializer,
     ChangePreviewSerializer,
     ChangeRequestSerializer,
     ChangeResultSerializer,
@@ -38,6 +38,12 @@ from apps.generics.errors import InvalidState
 logger = logging.getLogger(__name__)
 
 BILLING_TAGS = [cast(str, _('Billing'))]
+
+
+class BillingViewMixin(OrganizationScopedRequestMixin):
+    """Billing stays available to pay, also while the Organization is delinquent."""
+
+    billing_state_exempt = True
 
 
 @extend_schema(
@@ -63,7 +69,7 @@ class PlanListView(APIView):
     ),
     responses={200: SubscriptionDetailSerializer},
 )
-class SubscriptionView(OrganizationScopedRequestMixin, APIView):
+class SubscriptionView(BillingViewMixin, APIView):
     permission_classes = [BillingPermission]
 
     def get(self, request, *args, **kwargs):
@@ -105,7 +111,7 @@ def _subscription(view) -> Subscription:
     ],
     responses={200: ChangePreviewSerializer},
 )
-class SubscriptionPreviewView(OrganizationScopedRequestMixin, APIView):
+class SubscriptionPreviewView(BillingViewMixin, APIView):
     permission_classes = [BillingManagePermission]
 
     def get(self, request, *args, **kwargs):
@@ -129,7 +135,7 @@ class SubscriptionPreviewView(OrganizationScopedRequestMixin, APIView):
     request=ChangeRequestSerializer,
     responses={200: ChangeResultSerializer},
 )
-class SubscriptionChangeView(OrganizationScopedRequestMixin, APIView):
+class SubscriptionChangeView(BillingViewMixin, APIView):
     permission_classes = [BillingManagePermission]
 
     def post(self, request, *args, **kwargs):
@@ -150,7 +156,7 @@ class SubscriptionChangeView(OrganizationScopedRequestMixin, APIView):
         )
 
 
-class _SubscriptionActionView(OrganizationScopedRequestMixin, APIView):
+class _SubscriptionActionView(BillingViewMixin, APIView):
     permission_classes = [BillingManagePermission]
     action_function: Callable[..., Subscription]
 
@@ -164,12 +170,28 @@ class _SubscriptionActionView(OrganizationScopedRequestMixin, APIView):
 @extend_schema(
     tags=BILLING_TAGS,
     summary=_('Cancel the subscription'),
-    description=_('Schedules the cancellation for the end of the paid period.'),
-    request=None,
+    description=_(
+        'Schedules the cancellation for the end of the paid period. With an overdue '
+        'payment it ends the subscription at once and cancels the open invoices. Send '
+        '`immediate` with what the person confirmed: the answer is 409 when it no '
+        'longer matches.'
+    ),
+    request=CancelRequestSerializer,
     responses={200: SubscriptionDetailSerializer},
 )
-class SubscriptionCancelView(_SubscriptionActionView):
-    action_function = payments.cancel
+class SubscriptionCancelView(BillingViewMixin, APIView):
+    permission_classes = [BillingManagePermission]
+
+    def post(self, request, *args, **kwargs):
+        serializer = CancelRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        payments.cancel(
+            self.auth_organization,
+            immediate=serializer.validated_data['immediate'],
+            request=request,
+            actor_member=self.auth_member,
+        )
+        return Response(_detail(self, _subscription(self)))
 
 
 @extend_schema(
@@ -194,7 +216,7 @@ class SubscriptionDiscardChangeView(_SubscriptionActionView):
     action_function = payments.discard_change
 
 
-class BillingProfileView(OrganizationScopedRequestMixin, APIView):
+class BillingProfileView(BillingViewMixin, APIView):
     def get_permissions(self):
         if self.request.method == 'GET':
             return [BillingPermission()]
@@ -235,17 +257,17 @@ class BillingProfileView(OrganizationScopedRequestMixin, APIView):
 @extend_schema(
     tags=BILLING_TAGS,
     summary=_('List invoices'),
-    description=_('The organization invoices, newest first. Owner and Admin.'),
+    description=_(
+        'The organization invoices, overdue first, then newest. Owner and Admin.'
+    ),
 )
-class InvoiceListView(OrganizationScopedRequestMixin, ListAPIView):
+class InvoiceListView(BillingViewMixin, ListAPIView):
     permission_classes = [BillingPermission]
     serializer_class = InvoiceSerializer
     filter_backends: list = []
 
     def get_queryset(self):
-        return Invoice.objects.filter(
-            subscription__organization=self.auth_organization
-        ).order_by('-issued_at', '-id')
+        return selectors.invoices_for_organization(self.auth_organization)
 
     def get_serializer_context(self):
         return {**super().get_serializer_context(), 'can_manage': _can_manage(self)}

@@ -2,7 +2,11 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
 from django.db import close_old_connections, connection, transaction
-from django.test import TransactionTestCase, skipUnlessDBFeature
+from django.test import (
+    TransactionTestCase,
+    override_settings,
+    skipUnlessDBFeature,
+)
 
 from apps.accounts.choices import MemberRoleChoices
 from apps.accounts.factories.organizations import OrganizationFactory
@@ -96,3 +100,68 @@ class LimitConcurrencyTestCase(TransactionTestCase):
         self.assertEqual(
             len([call for call in state.calls if call[0] == 'create_subscription']), 1
         )
+
+    @override_settings(BILLING_DELINQUENCY_ENABLED=True)
+    def test_payment_against_the_owner_cancellation(self):
+        from apps.billing.backfill import seed_plans
+        from apps.billing.gateways import fake
+        from apps.billing.models.invoice import Invoice
+        from apps.billing.models.plan import Plan
+        from apps.billing.payments import cancel, sync_invoice
+        from apps.billing.tests.helpers import make_delinquent
+        from apps.generics.errors import InvalidState
+
+        seed_plans(Plan)
+        fake.reset()
+        organization = OrganizationFactory()
+        make_delinquent(organization, 'restricted')
+        payment_id = Invoice.objects.get().gateway_id
+        fake.FakeGateway().set_status(payment_id, 'paid')
+
+        def work(index):
+            if index == 0:
+                sync_invoice(payment_id)
+                return 'synced'
+            try:
+                cancel(organization, immediate=True)
+                return 'canceled'
+            except InvalidState:
+                return 'conflict'
+
+        self.assertEqual(self.run_parallel(work), ['synced', 'conflict'])
+        subscription = Subscription.objects.get(organization=organization)
+        self.assertEqual(
+            (subscription.status, subscription.cycle), ('active', 'monthly')
+        )
+
+    @override_settings(BILLING_DELINQUENCY_ENABLED=True)
+    def test_payment_against_the_daily_task(self):
+        from datetime import timedelta
+
+        from apps.billing.backfill import seed_plans
+        from apps.billing.delinquency import today
+        from apps.billing.gateways import fake
+        from apps.billing.models.invoice import Invoice
+        from apps.billing.models.plan import Plan
+        from apps.billing.payments import progress_delinquency, sync_invoice
+        from apps.billing.tests.helpers import add_overdue, make_paid
+
+        seed_plans(Plan)
+        fake.reset()
+        organization = OrganizationFactory()
+        subscription = make_paid(organization)
+        add_overdue(subscription, days=7)
+        payment_id = Invoice.objects.get().gateway_id
+        fake.FakeGateway().set_status(payment_id, 'paid')
+        tomorrow = today() + timedelta(days=1)
+
+        def work(index):
+            if index == 0:
+                sync_invoice(payment_id)
+            else:
+                progress_delinquency(subscription.pk, tomorrow)
+
+        self.run_parallel(work)
+        subscription.refresh_from_db()
+        self.assertEqual(subscription.status, 'active')
+        self.assertIsNone(subscription.delinquent_since)

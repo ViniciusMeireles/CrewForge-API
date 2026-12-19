@@ -276,6 +276,12 @@ BILLING_PAYMENT_RETURN_URL = os.environ.get('BILLING_PAYMENT_RETURN_URL', '')
 BILLING_TRIAL_REMINDER_DAYS = [3, 1]
 BILLING_MIN_CHARGE = Decimal('5.00')
 BILLING_EVENT_RETENTION_DAYS = 90
+BILLING_DELINQUENCY_ENABLED = (
+    os.environ.get('BILLING_DELINQUENCY_ENABLED', 'False').lower() == 'true'
+)
+BILLING_DELINQUENCY_DAYS = {'restricted': 8, 'suspended': 22, 'closed': 60}
+BILLING_CLOSURE_WARNING_DAYS = 7
+BILLING_TIME_ZONE = os.environ.get('BILLING_TIME_ZONE', 'America/Sao_Paulo')
 
 # Rest Framework
 REST_FRAMEWORK = {
@@ -359,6 +365,8 @@ SPECTACULAR_SETTINGS = {
         'SubscriptionStatusEnum': 'apps.billing.choices.SubscriptionStatusChoices',
         'InvoiceStatusEnum': 'apps.billing.choices.InvoiceStatusChoices',
         'InvoiceKindEnum': 'apps.billing.choices.InvoiceKindChoices',
+        'DelinquencyReasonEnum': 'apps.billing.choices.DelinquencyReasonChoices',
+        'DelinquencyStepEnum': 'apps.billing.choices.DelinquencyStepChoices',
     },
     'SERVE_PERMISSIONS': ['apps.generics.permissions.ApiDocsPermission'],
     'SERVE_AUTHENTICATION': [
@@ -489,6 +497,10 @@ CELERY_BEAT_SCHEDULE = {
     'billing-trial-reminders': {
         'task': 'apps.billing.tasks.send_trial_reminders',
         'schedule': crontab(minute=0, hour=12),
+    },
+    'billing-delinquency': {
+        'task': 'apps.billing.tasks.progress_delinquency',
+        'schedule': crontab(minute=0, hour=9),
     },
 }
 AUDIT_RETENTION_PURGE_ENABLED = (

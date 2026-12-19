@@ -191,6 +191,14 @@ class Invitation(BaseModel):
         if self.organization.is_suspended:
             raise InvalidState(InvitationErrorMessages.ORGANIZATION_SUSPENDED.label)
 
+    def ensure_organization_accepts_members(self) -> None:
+        """Refuse new Members while suspended or read-only (BR-11, BR-26)."""
+        from apps.billing.enforcement import RESTRICTED, SUSPENDED, organization_status
+
+        self.ensure_organization_not_suspended()
+        if organization_status(self.organization) in (RESTRICTED, SUSPENDED):
+            raise InvalidState(InvitationErrorMessages.ORGANIZATION_READ_ONLY.label)
+
     def accept(self, member, check: bool = True):
         """
         Accept the invitation.

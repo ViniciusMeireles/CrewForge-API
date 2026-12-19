@@ -2,10 +2,12 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
 
+from apps.accounts.access import can_enter
 from apps.accounts.choices import OrganizationErrorMessages
 from apps.accounts.mixins.serializers import ModelSerializerMixin
 from apps.accounts.models.organization import Organization, OrganizationProfile
 from apps.accounts.services.organizations import create_owner_membership
+from apps.billing.enforcement import SUSPENDED, organization_status
 from apps.billing.services import start_subscription
 from apps.generics.utils.shortcuts import get_object_or_none
 from apps.generics.utils.strings import str_to_bool
@@ -47,11 +49,35 @@ class OrganizationListSerializer(ModelSerializerMixin, serializers.ModelSerializ
     """Serializer for the Organization model."""
 
     profile = OrganizationProfileListRelatedSerializer()
+    billing_suspended = serializers.SerializerMethodField()
+    can_enter = serializers.SerializerMethodField()
 
     class Meta:
         model = Organization
-        fields = ['id', 'name', 'slug', 'status', 'profile']
+        fields = [
+            'id',
+            'name',
+            'slug',
+            'status',
+            'profile',
+            'billing_suspended',
+            'can_enter',
+        ]
         read_only_fields = fields
+
+    def get_billing_suspended(self, obj: Organization) -> bool:
+        return organization_status(obj) == SUSPENDED
+
+    def get_can_enter(self, obj: Organization) -> bool:
+        return can_enter(obj, self._viewer_role(obj))
+
+    def _viewer_role(self, obj: Organization) -> str | None:
+        if hasattr(obj, 'viewer_role'):
+            return obj.viewer_role
+        member = self.auth_member
+        if member is None or member.organization_id != obj.pk:
+            return None
+        return member.role
 
 
 class OrganizationProfileDetailRelatedSerializer(

@@ -36,6 +36,7 @@ class GatewayPayment:
     invoice_url: str
     subscription_id: str
     external_reference: str
+    disputed: bool = False
 
 
 @dataclass(frozen=True)

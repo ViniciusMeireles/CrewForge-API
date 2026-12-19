@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 from apps.billing.choices import (
+    DELINQUENT_STATUSES,
     BillingCycleChoices,
     SubscriptionCourtesyChoices,
     SubscriptionStatusChoices,
@@ -143,6 +144,12 @@ class Subscription(BaseModel):
     trial_reminder_sent = models.PositiveSmallIntegerField(
         null=True, blank=True, verbose_name=_('Trial reminder sent')
     )
+    delinquent_since = models.DateField(
+        null=True, blank=True, verbose_name=_('Delinquent since')
+    )
+    closure_warned_on = models.DateField(
+        null=True, blank=True, verbose_name=_('Closure warned on')
+    )
 
     objects = SubscriptionQuerySet.as_manager()
 
@@ -200,6 +207,18 @@ class Subscription(BaseModel):
                 condition=Q(negotiated_price__isnull=True) | Q(cycle__isnull=False),
                 name='billing_subscription_negotiated_is_paid',
             ),
+            models.CheckConstraint(
+                condition=Q(
+                    status__in=DELINQUENT_STATUSES,
+                    delinquent_since__isnull=False,
+                    cycle__isnull=False,
+                )
+                | (
+                    ~Q(status__in=DELINQUENT_STATUSES)
+                    & Q(delinquent_since__isnull=True, closure_warned_on__isnull=True)
+                ),
+                name='billing_subscription_delinquent_since',
+            ),
             models.UniqueConstraint(
                 fields=['gateway_subscription_id'],
                 condition=~Q(gateway_subscription_id=''),
@@ -225,6 +244,10 @@ class Subscription(BaseModel):
     @property
     def is_paid(self) -> bool:
         return self.cycle is not None and self.current_period_end is not None
+
+    @property
+    def is_delinquent(self) -> bool:
+        return self.status in DELINQUENT_STATUSES
 
     @property
     def has_pending_change(self) -> bool:
@@ -256,6 +279,11 @@ class Subscription(BaseModel):
     def clear_negotiated_price(self) -> None:
         self.negotiated_price = None
         self.negotiated_reason = ''
+
+    def clear_delinquency(self) -> None:
+        self.status = SubscriptionStatusChoices.ACTIVE
+        self.delinquent_since = None
+        self.closure_warned_on = None
 
     def clear_scheduled_change(self) -> None:
         self.scheduled_plan = None

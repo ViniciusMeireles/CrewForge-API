@@ -16,10 +16,11 @@ from rest_framework.exceptions import ValidationError
 from apps.accounts.models.organization import Organization
 from apps.audit.choices import AuditActionChoices, AuditActorTypeChoices
 from apps.audit.services import record_audit_event
-from apps.billing import emails, pricing
+from apps.billing import delinquency, emails, enforcement, pricing
 from apps.billing.choices import (
     BillingCycleChoices,
     ChangeKindChoices,
+    ClosureReasonChoices,
     InvoiceKindChoices,
     InvoiceStatusChoices,
     SubscriptionStatusChoices,
@@ -51,6 +52,9 @@ PROFILE_FIELDS = (
     'city',
     'state',
 )
+OPEN_STATUSES = (InvoiceStatusChoices.PENDING, InvoiceStatusChoices.OVERDUE)
+UNCHANGED = 'unchanged'
+CLOSED = 'closed'
 REFERENCE_PREFIX = 'crewforge-subscription-'
 _undo: ContextVar[list[Callable[[], None]] | None] = ContextVar(
     'billing_gateway_undo', default=None
@@ -202,6 +206,18 @@ def _plan_changes(
     return changes
 
 
+def _invoice_status(
+    invoice: Invoice, payment: GatewayPayment, previous: str | None
+) -> str:
+    if invoice.disputed_at is None or payment.status == InvoiceStatusChoices.PAID:
+        return payment.status
+    if previous == InvoiceStatusChoices.CANCELED:
+        return InvoiceStatusChoices.CANCELED
+    if payment.status == InvoiceStatusChoices.REFUNDED:
+        return InvoiceStatusChoices.OVERDUE
+    return payment.status
+
+
 def upsert_invoice(
     subscription: Subscription,
     payment: GatewayPayment,
@@ -235,11 +251,15 @@ def upsert_invoice(
             or BillingCycleChoices.MONTHLY,
         )
     invoice.amount = payment.value
-    invoice.status = payment.status
+    invoice.status = _invoice_status(invoice, payment, previous)
+    if invoice.status == InvoiceStatusChoices.PAID:
+        invoice.disputed_at = None
+    elif payment.disputed and invoice.disputed_at is None:
+        invoice.disputed_at = delinquency.today()
     invoice.issued_at = invoice.issued_at or payment.issued_at
     invoice.due_date = payment.due_date
     invoice.paid_at = payment.paid_at
-    invoice.payment_url = payment.invoice_url
+    invoice.payment_url = '' if invoice.disputed_at else payment.invoice_url
     invoice.save()
     return invoice, previous
 
@@ -300,9 +320,15 @@ def _negotiated_price_ends(
     return NegotiatedPriceEnds(amount=subscription.negotiated_price, date=day)
 
 
+def _refuse_while_delinquent(subscription: Subscription) -> None:
+    if enforcement.is_delinquent(subscription):
+        raise InvalidState(_('Pay the overdue invoices before changing your plan.'))
+
+
 def preview_change(
     subscription: Subscription, plan: Plan, cycle: str, now: datetime | None = None
 ) -> ChangePreview:
+    _refuse_while_delinquent(subscription)
     now = now or timezone.now()
     kind = pricing.classify(subscription, plan, cycle)
     recurring = pricing.required_price(plan, cycle)
@@ -572,6 +598,7 @@ def change_plan(
     actor_member=None,
 ) -> tuple[Subscription, str | None]:
     subscription = locked_subscription(organization)
+    _refuse_while_delinquent(subscription)
     if subscription.has_pending_change:
         raise InvalidState(_('A plan change is waiting for payment.'))
     kind = pricing.classify(subscription, plan, cycle)
@@ -619,13 +646,135 @@ def update_recurring_value(subscription: Subscription, before: Decimal) -> None:
     )
 
 
+def _move_to_free(subscription: Subscription) -> None:
+    subscription.plan = Plan.objects.free()
+    subscription.cycle = None
+    subscription.price = None
+    subscription.period_price = None
+    subscription.clear_negotiated_price()
+    subscription.clear_scheduled_change()
+    subscription.clear_delinquency()
+    subscription.current_period_start = None
+    subscription.current_period_end = None
+    subscription.cancel_at_period_end = False
+    subscription.gateway_subscription_id = ''
+    subscription.save()
+
+
+def _cancel_gateway_charges(
+    gateway, subscription: Subscription, charges: list[tuple[Invoice, GatewayPayment]]
+) -> None:
+    for invoice, payment in charges:
+        if payment.status not in OPEN_STATUSES or payment.disputed:
+            continue
+        if (
+            invoice.kind == InvoiceKindChoices.PRORATION
+            or not subscription.gateway_subscription_id
+        ):
+            _gateway_call(lambda p=payment: gateway.cancel_payment(p.id))
+    if subscription.gateway_subscription_id:
+        _gateway_call(
+            lambda: gateway.delete_subscription(subscription.gateway_subscription_id)
+        )
+
+
+def close_subscription(
+    subscription: Subscription, reason: str, *, request=None, actor_member=None
+) -> bool:
+    """End a locked paid Subscription at once and waive its open Invoices."""
+    gateway = get_gateway()
+    charges: list[tuple[Invoice, GatewayPayment]] = []
+    for invoice in Invoice.objects.open().filter(subscription=subscription):
+        found = _gateway_call(lambda i=invoice: gateway.get_payment(i.gateway_id))
+        if found is not None:
+            charges.append((invoice, found))
+    paid = [p for _invoice, p in charges if p.status == InvoiceStatusChoices.PAID]
+    if paid and reason == ClosureReasonChoices.OWNER_IMMEDIATE:
+        raise InvalidState(
+            _('An invoice was just paid. Reload the page to see your subscription.')
+        )
+    for payment in paid:
+        _apply_payment(gateway, subscription, payment)
+    if paid and reason == ClosureReasonChoices.NONPAYMENT:
+        delinquency.refresh_delinquency(subscription)
+        return False
+    _cancel_gateway_charges(gateway, subscription, charges)
+    Invoice.objects.open().filter(subscription=subscription).update(
+        status=InvoiceStatusChoices.CANCELED, updated_at=timezone.now()
+    )
+    before_plan, before_cycle = subscription.plan, subscription.cycle
+    _move_to_free(subscription)
+    _record(
+        AuditActionChoices.BILLING_SUBSCRIPTION_CANCELED,
+        subscription,
+        request=request,
+        actor_member=actor_member,
+        system=reason
+        in (ClosureReasonChoices.PERIOD_END, ClosureReasonChoices.NONPAYMENT),
+        changes=_plan_changes(before_plan, before_cycle, subscription.plan, None),
+        metadata={'reason': str(reason)},
+    )
+    if reason != ClosureReasonChoices.ORGANIZATION_DELETED:
+        _queue_email(
+            'SubscriptionCanceledEmail', subscription, plan_name=before_plan.name
+        )
+    logger.info(
+        'billing.subscription_closed',
+        extra={
+            'organization_id': subscription.organization_id,
+            'reason': str(reason),
+        },
+    )
+    return True
+
+
+@transaction.atomic
+def end_for_deleted_organization(
+    organization: Organization, *, request=None, actor_member=None
+) -> None:
+    subscription = (
+        Subscription.objects.select_for_update(of=('self',))
+        .select_related('plan', 'organization')
+        .filter(organization=organization)
+        .first()
+    )
+    if subscription is None:
+        return
+    if subscription.has_pending_change:
+        discard_change(organization, request=request, actor_member=actor_member)
+    elif subscription.is_paid:
+        close_subscription(
+            subscription,
+            ClosureReasonChoices.ORGANIZATION_DELETED,
+            request=request,
+            actor_member=actor_member,
+        )
+
+
 @transaction.atomic
 def cancel(
-    organization: Organization, *, request=None, actor_member=None
+    organization: Organization,
+    *,
+    immediate: bool | None = None,
+    request=None,
+    actor_member=None,
 ) -> Subscription:
     subscription = locked_subscription(organization)
+    delinquent = enforcement.is_delinquent(subscription)
+    if immediate is not None and immediate != delinquent:
+        raise InvalidState(
+            _('The subscription changed. Reload the page and try again.')
+        )
     if not subscription.is_paid:
         raise ValidationError(_('There is no paid subscription to cancel.'))
+    if delinquent:
+        close_subscription(
+            subscription,
+            ClosureReasonChoices.OWNER_IMMEDIATE,
+            request=request,
+            actor_member=actor_member,
+        )
+        return subscription
     if subscription.cancel_at_period_end:
         raise ValidationError(_('The cancellation is already scheduled.'))
     gateway = get_gateway()
@@ -771,6 +920,14 @@ def _find_subscription(payment: GatewayPayment, gateway_name: str) -> Subscripti
     raise UnknownGatewayPayment(payment.id)
 
 
+def _waive_old_disputes(subscription: Subscription, paid: Invoice) -> None:
+    Invoice.objects.open().filter(
+        subscription=subscription, disputed_at__isnull=False
+    ).exclude(pk=paid.pk).update(
+        status=InvoiceStatusChoices.CANCELED, updated_at=timezone.now()
+    )
+
+
 def _activate(subscription: Subscription, invoice: Invoice) -> None:
     before_plan, before_cycle = subscription.plan, subscription.cycle
     start = timezone.make_aware(datetime.combine(invoice.due_date, time.min))
@@ -792,6 +949,7 @@ def _activate(subscription: Subscription, invoice: Invoice) -> None:
     subscription.pending_cycle = None
     subscription.pending_price = None
     subscription.save()
+    _waive_old_disputes(subscription, invoice)
     invoice.period_start = subscription.current_period_start
     invoice.period_end = subscription.current_period_end
     invoice.save(update_fields=['period_start', 'period_end', 'updated_at'])
@@ -816,18 +974,9 @@ def _is_current_period_charge(subscription: Subscription, invoice: Invoice) -> b
     )
 
 
-@transaction.atomic
-def sync_invoice(payment_id: str) -> Invoice | None:
-    gateway = get_gateway()
-    payment = gateway.get_payment(payment_id)
-    if payment is None:
-        return None
-    subscription = _find_subscription(payment, gateway.name)
-    subscription = (
-        Subscription.objects.select_for_update(of=('self',))
-        .select_related('plan', 'organization', 'pending_plan')
-        .get(pk=subscription.pk)
-    )
+def _apply_payment(
+    gateway, subscription: Subscription, payment: GatewayPayment
+) -> Invoice:
     invoice, previous = upsert_invoice(subscription, payment, gateway_name=gateway.name)
     if previous == invoice.status:
         return invoice
@@ -861,6 +1010,64 @@ def sync_invoice(payment_id: str) -> Invoice | None:
             metadata={'invoice': invoice.pk, 'amount': str(invoice.amount)},
         )
     return invoice
+
+
+def _locked(subscription_id: int) -> Subscription:
+    return (
+        Subscription.objects.select_for_update(of=('self',))
+        .select_related('plan', 'organization', 'pending_plan', 'scheduled_plan')
+        .get(pk=subscription_id)
+    )
+
+
+@transaction.atomic
+def sync_invoice(payment_id: str) -> Invoice | None:
+    gateway = get_gateway()
+    payment = gateway.get_payment(payment_id)
+    if payment is None:
+        return None
+    subscription = _locked(_find_subscription(payment, gateway.name).pk)
+    invoice = _apply_payment(gateway, subscription, payment)
+    delinquency.refresh_delinquency(subscription)
+    return invoice
+
+
+def _reread_counting_invoices(subscription: Subscription) -> None:
+    gateway = get_gateway()
+    for invoice in delinquency.counting_invoices(subscription):
+        payment = gateway.get_payment(invoice.gateway_id)
+        if payment is not None:
+            _apply_payment(gateway, subscription, payment)
+
+
+@transaction.atomic
+def progress_delinquency(subscription_id: int, day: date | None = None) -> str:
+    day = day or delinquency.today()
+    subscription = _locked(subscription_id)
+    if not enforcement.is_enabled() or not subscription.is_paid:
+        return UNCHANGED
+    before = subscription.status
+    state = delinquency.evaluate(delinquency.counting_invoices(subscription), day)
+    worse = delinquency.severity(state.status) > delinquency.severity(before)
+    closing = state.status == SubscriptionStatusChoices.SUSPENDED and (
+        state.since is not None and delinquency.warning_is_due(state.since, day)
+    )
+    if worse or closing:
+        _reread_counting_invoices(subscription)
+    delinquency.refresh_delinquency(subscription, day)
+    since = subscription.delinquent_since
+    if (
+        subscription.status == SubscriptionStatusChoices.SUSPENDED
+        and since is not None
+        and delinquency.warning_is_due(since, day)
+    ):
+        if subscription.closure_warned_on is None:
+            delinquency.send_closure_warning(subscription, day)
+        elif day >= delinquency.closure_date(
+            since, subscription.closure_warned_on, day
+        ) and close_subscription(subscription, ClosureReasonChoices.NONPAYMENT):
+            return CLOSED
+    return UNCHANGED if subscription.status == before else subscription.status
 
 
 @transaction.atomic
@@ -922,27 +1129,7 @@ def apply_period_end(subscription_id: int, now: datetime | None = None) -> bool:
     if not subscription.is_paid or subscription.paid_period_end() > now:
         return False
     if subscription.cancel_at_period_end:
-        before_plan, before_cycle = subscription.plan, subscription.cycle
-        free = Plan.objects.free()
-        subscription.plan = free
-        subscription.cycle = None
-        subscription.price = None
-        subscription.period_price = None
-        subscription.clear_negotiated_price()
-        subscription.current_period_start = None
-        subscription.current_period_end = None
-        subscription.cancel_at_period_end = False
-        subscription.save()
-        _record(
-            AuditActionChoices.BILLING_SUBSCRIPTION_CANCELED,
-            subscription,
-            system=True,
-            changes=_plan_changes(before_plan, before_cycle, free, None),
-        )
-        _queue_email(
-            'SubscriptionCanceledEmail', subscription, plan_name=before_plan.name
-        )
-        return True
+        return close_subscription(subscription, ClosureReasonChoices.PERIOD_END)
     start = subscription.paid_period_end()
     if subscription.scheduled_plan_id is not None:
         before_plan, before_cycle = subscription.plan, subscription.cycle

@@ -101,3 +101,42 @@ def make_paid(
     subscription.gateway_subscription_id = gateway_subscription_id
     subscription.save()
     return subscription
+
+
+def add_overdue(subscription, *, days, kind='recurring', day=None):
+    """An overdue charge at the gateway and its Invoice, `days` past the due date."""
+    from datetime import timedelta
+
+    from apps.billing.delinquency import today
+    from apps.billing.gateways import fake
+    from apps.billing.payments import sync_invoice
+
+    gateway = fake.FakeGateway()
+    due_date = (day or today()) - timedelta(days=days)
+    if kind == 'recurring':
+        payment = gateway.add_recurring(subscription.gateway_subscription_id, due_date)
+    else:
+        from decimal import Decimal
+
+        from apps.billing.payments import reference
+
+        payment = gateway.create_payment(
+            customer_id=subscription.gateway_customer_id,
+            value=Decimal('10.00'),
+            due_date=due_date,
+            description='x',
+            external_reference=reference(subscription),
+        )
+    gateway.set_status(payment.id, 'overdue')
+    return sync_invoice(payment.id)
+
+
+def make_delinquent(organization, status):
+    """A paid Subscription in `status`; the switch must be on."""
+    subscription = make_paid(organization)
+    add_overdue(
+        subscription, days={'past_due': 1, 'restricted': 8, 'suspended': 22}[status]
+    )
+    subscription.refresh_from_db()
+    assert subscription.status == status, subscription.status
+    return subscription

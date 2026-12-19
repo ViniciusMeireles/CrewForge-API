@@ -2169,5 +2169,29 @@
     "name": "platform:plans-reactivate",
     "path": "api/platform/^plans/(?P<pk>[^/.]+)/reactivate\\.(?P<format>[a-z0-9]+)/?$",
     "view": "PlatformPlanViewSet"
+  },
+  {
+    "actions": null,
+    "name": "billing:invoice_overdue_email_preview",
+    "path": "email-preview/billing/invoice-overdue/",
+    "view": "view"
+  },
+  {
+    "actions": null,
+    "name": "billing:organization_restricted_email_preview",
+    "path": "email-preview/billing/restricted/",
+    "view": "view"
+  },
+  {
+    "actions": null,
+    "name": "billing:organization_billing_suspended_email_preview",
+    "path": "email-preview/billing/suspended/",
+    "view": "view"
+  },
+  {
+    "actions": null,
+    "name": "billing:closure_warning_email_preview",
+    "path": "email-preview/billing/closure-warning/",
+    "view": "view"
   }
 ]

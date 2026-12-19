@@ -14,6 +14,8 @@ class ErrorCode(models.TextChoices):
     VALIDATION_ERROR = 'VALIDATION_ERROR', _('Validation error')
     ACCOUNT_BLOCKED = 'ACCOUNT_BLOCKED', _('Account blocked')
     ORGANIZATION_SUSPENDED = 'ORGANIZATION_SUSPENDED', _('Organization suspended')
+    BILLING_RESTRICTED = 'BILLING_RESTRICTED', _('Organization is read-only')
+    BILLING_SUSPENDED = 'BILLING_SUSPENDED', _('Organization unavailable')
     INVALID_STATE = 'INVALID_STATE', _('Invalid state')
     READ_ONLY_IMPERSONATION = 'READ_ONLY_IMPERSONATION', _('Read-only impersonation')
     IMPERSONATION_ENDED = 'IMPERSONATION_ENDED', _('Impersonation ended')

@@ -18,6 +18,8 @@ from apps.accounts.serializers.organization import (
 from apps.audit.serializers.audit_event import AuditEventSerializer
 from apps.billing import entitlements
 from apps.billing.choices import BillingCycleChoices, SubscriptionStatusChoices
+from apps.billing.delinquency import delinquency_detail
+from apps.billing.delinquency_serializers import DelinquencySerializer
 from apps.billing.models.invoice import Invoice
 from apps.billing.models.plan import Plan
 from apps.billing.models.subscription import Subscription
@@ -534,6 +536,7 @@ class PlatformSubscriptionDetailSerializer(PlatformOrganizationSubscriptionSeria
     )
     negotiated_reason = serializers.CharField(read_only=True)
     minimum_price = serializers.SerializerMethodField()
+    delinquency = serializers.SerializerMethodField()
 
     @extend_schema_field(NextChargeSerializer(allow_null=True))
     def get_next_charge(self, obj: Subscription) -> dict | None:
@@ -543,6 +546,11 @@ class PlatformSubscriptionDetailSerializer(PlatformOrganizationSubscriptionSeria
     @extend_schema_field(serializers.DecimalField(max_digits=10, decimal_places=2))
     def get_minimum_price(self, obj: Subscription) -> str:
         return str(settings.BILLING_MIN_CHARGE)
+
+    @extend_schema_field(DelinquencySerializer(allow_null=True))
+    def get_delinquency(self, obj: Subscription) -> dict | None:
+        detail = delinquency_detail(obj, can_manage=False)
+        return None if detail is None else DelinquencySerializer(detail).data
 
 
 class PlatformInvoiceSerializer(InvoiceSerializer):

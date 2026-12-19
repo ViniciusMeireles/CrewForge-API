@@ -22,6 +22,7 @@ class SessionSerializerTestCase(APITestCaseMixin, APITestCase):
                 'member',
                 'impersonation',
                 'subscription',
+                'read_only',
             },
         )
 
@@ -38,6 +39,7 @@ class SessionSerializerTestCase(APITestCaseMixin, APITestCase):
                 'member',
                 'impersonation',
                 'subscription',
+                'read_only',
             },
         )
 
@@ -66,7 +68,15 @@ class SessionSerializerTestCase(APITestCaseMixin, APITestCase):
         org_data = response.data['organization']
         self.assertEqual(
             set(org_data.keys()),
-            {'id', 'name', 'slug', 'status', 'profile'},
+            {
+                'id',
+                'name',
+                'slug',
+                'status',
+                'profile',
+                'billing_suspended',
+                'can_enter',
+            },
         )
 
     def test_member_sub_fields(self):

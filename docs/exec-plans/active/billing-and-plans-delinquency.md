@@ -46,10 +46,10 @@ switched off.
 
 ### Phase 2: Delinquency (PR 2, `BILLING_DELINQUENCY_ENABLED=false`)
 
-- [ ] Statuses, `delinquency.py`, chargeback mapping
-- [ ] `close_subscription`, cancel now, closure, Organization deletion, daily task
-- [ ] Enforcement: mixin, `authorize()`, login, Invitations; session and list fields
-- [ ] Emails, `delinquency_report`, permission matrix, URL walk test
+- [x] Statuses, `delinquency.py`, chargeback mapping
+- [x] `close_subscription`, cancel now, closure, Organization deletion, daily task
+- [x] Enforcement: mixin, `authorize()`, login, Invitations; session and list fields
+- [x] Emails, `delinquency_report`, permission matrix, URL walk test
 
 ### Phase 3: NFS-e (PR 3, `BILLING_NFSE_ENABLED=false`)
 
@@ -69,6 +69,7 @@ switched off.
 |------|--------|
 | 2026-12-19 | Plan created |
 | 2026-12-19 | Phase 1 built and reviewed (PR 1) |
+| 2026-12-19 | Phase 2 built, switched off (PR 2) |
 
 ---
 
@@ -77,6 +78,8 @@ switched off.
 | Decision | Rationale | Alternatives considered |
 |----------|-----------|------------------------|
 | Billing state enforced in the Organization context mixin | One place covers every endpoint (ADR-015) | A permission class per view |
+| Proration charges canceled before the gateway subscription | A failure halfway leaves the subscription charging, so the next attempt completes it | Deleting the subscription first |
+| No canceled email when the Organization is deleted | Its text offers a new plan | Same email for every closure |
 | Migrations split by PR | Each PR carries only its own fields | One schema migration for the increment |
 
 ---

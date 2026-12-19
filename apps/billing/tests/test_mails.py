@@ -14,6 +14,9 @@ EMAILS = (
     'PlanChangedEmail',
     'CancellationScheduledEmail',
     'SubscriptionCanceledEmail',
+    'InvoiceOverdueEmail',
+    'OrganizationRestrictedEmail',
+    'OrganizationBillingSuspendedEmail',
 )
 KWARGS = {
     'organization_name': 'Acme <b>Inc</b>',
@@ -41,6 +44,24 @@ class BillingEmailTestCase(TestCase):
                     html = message.alternatives[0][0]
                     self.assertIn('https://app.example.com/management/billing', html)
                     self.assertNotIn('<b>Inc</b>', html)
+
+    def test_the_closure_warning_names_the_day_and_the_organization(self):
+        for reason, word in (('overdue', 'Pay it before'), ('dispute', 'disputed')):
+            with self.subTest(reason=reason), translation.override('en-us'):
+                email = emails.ClosureWarningEmail(
+                    recipient_list=['owner@acme.com'], reason=reason, **KWARGS
+                )
+                self.assertIn('Dec. 24, 2026', email.get_subject())
+                self.assertIn(word, email.get_content())
+                self.assertIn('Acme &lt;b&gt;', email.get_content())
+
+    def test_a_dispute_does_not_ask_for_a_payment(self):
+        with translation.override('en-us'):
+            email = emails.OrganizationRestrictedEmail(
+                recipient_list=['owner@acme.com'], reason='dispute', **KWARGS
+            )
+            self.assertIn('was disputed', email.get_content())
+            self.assertNotIn('Pay it', email.get_content())
 
     def test_recipients_are_deduplicated(self):
         organization = OrganizationFactory()
