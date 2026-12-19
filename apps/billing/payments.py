@@ -85,6 +85,12 @@ def undo_gateway_on_failure(function):
 
 
 @dataclass(frozen=True)
+class NegotiatedPriceEnds:
+    amount: Decimal
+    date: date
+
+
+@dataclass(frozen=True)
 class ChangePreview:
     kind: str
     charged_now: Decimal
@@ -92,6 +98,7 @@ class ChangePreview:
     recurring_from: date
     effective_at: datetime
     requires_billing_profile: bool
+    negotiated_price_ends: NegotiatedPriceEnds | None = None
 
 
 def reference(subscription: Subscription) -> str:
@@ -285,6 +292,14 @@ def upsert_profile(
     return profile
 
 
+def _negotiated_price_ends(
+    subscription: Subscription, day: date
+) -> NegotiatedPriceEnds | None:
+    if subscription.negotiated_price is None:
+        return None
+    return NegotiatedPriceEnds(amount=subscription.negotiated_price, date=day)
+
+
 def preview_change(
     subscription: Subscription, plan: Plan, cycle: str, now: datetime | None = None
 ) -> ChangePreview:
@@ -309,6 +324,9 @@ def preview_change(
             recurring_from=subscription.paid_period_end().date(),
             effective_at=subscription.paid_period_end(),
             requires_billing_profile=False,
+            negotiated_price_ends=_negotiated_price_ends(
+                subscription, subscription.paid_period_end().date()
+            ),
         )
     charged = pricing.proration(subscription, plan, cycle, now)
     if charged < settings.BILLING_MIN_CHARGE:
@@ -325,16 +343,23 @@ def preview_change(
         recurring_from=recurring_from,
         effective_at=now,
         requires_billing_profile=False,
+        negotiated_price_ends=_negotiated_price_ends(subscription, now.date()),
     )
 
 
 def _create_gateway_subscription(
-    gateway, subscription: Subscription, plan: Plan, cycle: str, next_due: date
+    gateway,
+    subscription: Subscription,
+    plan: Plan,
+    cycle: str,
+    *,
+    value: Decimal,
+    next_due: date,
 ) -> str:
     gateway_subscription_id = _gateway_call(
         lambda: gateway.create_subscription(
             customer_id=subscription.gateway_customer_id,
-            value=pricing.required_price(plan, cycle),
+            value=value,
             cycle=cycle,
             next_due_date=next_due,
             description=_description(plan, cycle),
@@ -350,8 +375,14 @@ def _start_new(gateway, subscription: Subscription, plan: Plan, cycle: str) -> s
     if profile is None or not profile.is_complete:
         raise BillingProfileRequiredError()
     _ensure_customer(gateway, subscription, profile)
+    price = pricing.required_price(plan, cycle)
     gateway_subscription_id = _create_gateway_subscription(
-        gateway, subscription, plan, cycle, timezone.localdate()
+        gateway,
+        subscription,
+        plan,
+        cycle,
+        value=price,
+        next_due=timezone.localdate(),
     )
     payments = _gateway_call(
         lambda: gateway.list_subscription_payments(gateway_subscription_id)
@@ -366,6 +397,7 @@ def _start_new(gateway, subscription: Subscription, plan: Plan, cycle: str) -> s
     subscription.gateway_subscription_id = gateway_subscription_id
     subscription.pending_plan = plan
     subscription.pending_cycle = cycle
+    subscription.pending_price = price
     subscription.save()
     upsert_invoice(
         subscription,
@@ -391,9 +423,8 @@ def _cancel_stale_charges(gateway, subscription: Subscription, before: date) -> 
 
 
 def _gateway_terms(subscription: Subscription) -> tuple[Decimal, str]:
-    plan = subscription.scheduled_plan or subscription.plan
     cycle = subscription.scheduled_cycle or subscription.paid_cycle()
-    return pricing.required_price(plan, cycle), cycle
+    return subscription.next_price, cycle
 
 
 def _remember_gateway_value(
@@ -416,6 +447,7 @@ def _upgrade(
     request,
     actor_member,
 ) -> str | None:
+    price = pricing.required_price(plan, cycle)
     amount = pricing.proration(subscription, plan, cycle, now)
     before_plan, before_cycle = subscription.plan, subscription.paid_cycle()
     before_end = subscription.paid_period_end().date()
@@ -428,7 +460,7 @@ def _upgrade(
     _gateway_call(
         lambda: gateway.update_subscription(
             subscription.gateway_subscription_id,
-            value=pricing.required_price(plan, cycle),
+            value=price,
             cycle=cycle,
             next_due_date=next_due if cycle_switch else None,
         )
@@ -465,8 +497,10 @@ def _upgrade(
         _cancel_stale_charges(gateway, subscription, next_due)
     subscription.plan = plan
     subscription.cycle = cycle
-    subscription.scheduled_plan = None
-    subscription.scheduled_cycle = None
+    subscription.price = price
+    subscription.period_price = price
+    subscription.clear_negotiated_price()
+    subscription.clear_scheduled_change()
     subscription.save()
     _record(
         AuditActionChoices.BILLING_SUBSCRIPTION_PLAN_CHANGED,
@@ -489,11 +523,12 @@ def _downgrade(
     request,
     actor_member,
 ) -> None:
+    price = pricing.required_price(plan, cycle)
     before_value, before_cycle = _gateway_terms(subscription)
     _gateway_call(
         lambda: gateway.update_subscription(
             subscription.gateway_subscription_id,
-            value=pricing.required_price(plan, cycle),
+            value=price,
             cycle=cycle,
         )
     )
@@ -502,6 +537,7 @@ def _downgrade(
     )
     subscription.scheduled_plan = plan
     subscription.scheduled_cycle = cycle
+    subscription.scheduled_price = price
     subscription.save()
     _record(
         AuditActionChoices.BILLING_SUBSCRIPTION_CHANGE_SCHEDULED,
@@ -519,7 +555,8 @@ def _restore_gateway_subscription(gateway, subscription: Subscription) -> None:
         subscription,
         subscription.plan,
         subscription.paid_cycle(),
-        subscription.paid_period_end().date(),
+        value=subscription.recurring_price,
+        next_due=subscription.paid_period_end().date(),
     )
     subscription.cancel_at_period_end = False
 
@@ -567,6 +604,21 @@ def change_plan(
     return subscription, None
 
 
+def update_recurring_value(subscription: Subscription, before: Decimal) -> None:
+    gateway = get_gateway()
+    cycle = subscription.paid_cycle()
+    _gateway_call(
+        lambda: gateway.update_subscription(
+            subscription.gateway_subscription_id,
+            value=subscription.recurring_price,
+            cycle=cycle,
+        )
+    )
+    _remember_gateway_value(
+        gateway, subscription.gateway_subscription_id, before, cycle, None
+    )
+
+
 @transaction.atomic
 def cancel(
     organization: Organization, *, request=None, actor_member=None
@@ -584,8 +636,7 @@ def cancel(
     _cancel_open_invoices(subscription, due_from=subscription.paid_period_end().date())
     subscription.gateway_subscription_id = ''
     subscription.cancel_at_period_end = True
-    subscription.scheduled_plan = None
-    subscription.scheduled_cycle = None
+    subscription.clear_scheduled_change()
     subscription.save()
     _record(
         AuditActionChoices.BILLING_SUBSCRIPTION_CANCEL_SCHEDULED,
@@ -625,9 +676,7 @@ def resume(
         _gateway_call(
             lambda: gateway.update_subscription(
                 subscription.gateway_subscription_id,
-                value=pricing.required_price(
-                    subscription.plan, subscription.paid_cycle()
-                ),
+                value=subscription.recurring_price,
                 cycle=subscription.paid_cycle(),
             )
         )
@@ -647,8 +696,7 @@ def resume(
             subscription.plan,
             subscription.cycle,
         )
-        subscription.scheduled_plan = None
-        subscription.scheduled_cycle = None
+        subscription.clear_scheduled_change()
         subscription.save()
         _record(
             AuditActionChoices.BILLING_SUBSCRIPTION_CHANGE_CANCELED,
@@ -689,6 +737,7 @@ def discard_change(
     subscription.gateway_subscription_id = ''
     subscription.pending_plan = None
     subscription.pending_cycle = None
+    subscription.pending_price = None
     subscription.save()
     _record(
         AuditActionChoices.BILLING_SUBSCRIPTION_CHANGE_CANCELED,
@@ -730,6 +779,8 @@ def _activate(subscription: Subscription, invoice: Invoice) -> None:
         raise ValueError('The pending change is incomplete.')
     subscription.plan = pending_plan
     subscription.cycle = pending_cycle
+    subscription.price = subscription.pending_price
+    subscription.period_price = subscription.pending_price
     subscription.status = SubscriptionStatusChoices.ACTIVE
     subscription.current_period_start = start
     subscription.current_period_end = pricing.period_end(start, pending_cycle)
@@ -739,6 +790,7 @@ def _activate(subscription: Subscription, invoice: Invoice) -> None:
     subscription.cancel_at_period_end = False
     subscription.pending_plan = None
     subscription.pending_cycle = None
+    subscription.pending_price = None
     subscription.save()
     invoice.period_start = subscription.current_period_start
     invoice.period_end = subscription.current_period_end
@@ -844,6 +896,9 @@ def apply_period_end(subscription_id: int, now: datetime | None = None) -> bool:
         free = Plan.objects.free()
         subscription.plan = free
         subscription.cycle = None
+        subscription.price = None
+        subscription.period_price = None
+        subscription.clear_negotiated_price()
         subscription.current_period_start = None
         subscription.current_period_end = None
         subscription.cancel_at_period_end = False
@@ -866,8 +921,9 @@ def apply_period_end(subscription_id: int, now: datetime | None = None) -> bool:
             raise ValueError('Scheduled plan is missing.')
         subscription.plan = scheduled_plan
         subscription.cycle = subscription.scheduled_cycle
-        subscription.scheduled_plan = None
-        subscription.scheduled_cycle = None
+        subscription.price = subscription.scheduled_price
+        subscription.clear_negotiated_price()
+        subscription.clear_scheduled_change()
         _record(
             AuditActionChoices.BILLING_SUBSCRIPTION_PLAN_CHANGED,
             subscription,
@@ -885,6 +941,7 @@ def apply_period_end(subscription_id: int, now: datetime | None = None) -> bool:
         period_start, period_end = period_end, pricing.period_end(period_end, cycle)
     subscription.current_period_start = period_start
     subscription.current_period_end = period_end
+    subscription.period_price = subscription.recurring_price
     subscription.save()
     return True
 

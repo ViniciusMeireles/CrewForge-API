@@ -10,7 +10,9 @@ from apps.accounts.choices import (
 )
 from apps.accounts.models.member import Member
 from apps.accounts.models.organization import Organization
+from apps.audit.choices import PLAN_ACTION_PREFIX
 from apps.audit.models.audit_event import AuditEvent
+from apps.billing.choices import SubscriptionStatusChoices
 from apps.generics.utils.filters import PeriodValidationMixin, StableOrderingFilter
 
 User = get_user_model()
@@ -30,6 +32,11 @@ class PlatformOrganizationFilter(
 
     search = filters.CharFilter(method='filter_search', label=_('Search'))
     status = filters.ChoiceFilter(choices=OrganizationStatusChoices.choices)
+    billing_status = filters.ChoiceFilter(
+        field_name='subscription__status',
+        choices=SubscriptionStatusChoices.choices,
+        label=_('Billing status'),
+    )
     created_at = filters.DateFromToRangeFilter()
     deleted = filters.BooleanFilter(method='filter_noop', label=_('Include deleted'))
     order_by = StableOrderingFilter(
@@ -43,7 +50,7 @@ class PlatformOrganizationFilter(
 
     class Meta:
         model = Organization
-        fields = ['search', 'status', 'created_at', 'deleted']
+        fields = ['search', 'status', 'billing_status', 'created_at', 'deleted']
 
     def filter_search(self, queryset, name, value):
         return queryset.filter(
@@ -163,4 +170,8 @@ class PlatformAuditEventFilter(PeriodValidationMixin, filterset.FilterSet):
         return queryset.filter(Q(actor_user_id=value) | Q(subject_user_id=value))
 
     def filter_scope(self, queryset, name, value):
-        return queryset.filter(organization__isnull=value == self.scope_account)
+        if value == self.scope_account:
+            return queryset.filter(organization__isnull=True).exclude(
+                action__startswith=PLAN_ACTION_PREFIX
+            )
+        return queryset.filter(organization__isnull=False)

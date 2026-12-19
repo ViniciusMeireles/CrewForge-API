@@ -1273,8 +1273,8 @@ Organization in `organizations` (session and Organization list) carries `status`
 
 | Endpoint | Description | Query parameters |
 |---|---|---|
-| `GET /api/platform/overview/` | Platform numbers (`organizations_total`, `organizations_suspended`, `organizations_new_7d/30d`, `organizations_active_30d`, `users_total`, `users_blocked`, `users_new_7d/30d`) | — |
-| `GET /api/platform/organizations/` | Organizations with `owner {id, full_name, email, member_id, member_since}`, `active_members_count`, `last_access_at`, `status`, `is_deleted` | `search` (name, slug, owner email), `status`, `created_at_after`, `created_at_before`, `deleted` (default hides soft-deleted), `order_by` (`name`, `created_at`, `last_access_at`, `active_members_count`, `-` for descending), `page`, `page_size` |
+| `GET /api/platform/overview/` | Platform numbers (`organizations_total`, `organizations_suspended`, `organizations_new_7d/30d`, `organizations_active_30d`, `users_total`, `users_blocked`, `users_new_7d/30d`) and billing metrics (`mrr`, `organizations_trialing`, `_past_due`, `_restricted`, `_billing_suspended`) | — |
+| `GET /api/platform/organizations/` | Organizations with `owner {id, full_name, email, member_id, member_since}`, `active_members_count`, `last_access_at`, `status`, `is_deleted` | `search` (name, slug, owner email), `status`, `billing_status` (`trialing`, `active`, `past_due`, `restricted`, `suspended`), `created_at_after`, `created_at_before`, `deleted` (default hides soft-deleted), `order_by` (`name`, `created_at`, `last_access_at`, `active_members_count`, `-` for descending), `page`, `page_size` |
 | `GET /api/platform/organizations/{id}/` | Detail: list fields + `profile`, `counts {active_members, teams, pending_invitations}`, `storage_bytes`, `suspension {suspended_at, suspended_by, reason}` or `null` | — |
 | `GET /api/platform/organizations/{id}/members/` | Members (`user {id, full_name, email}`, `role`, `joined_at`, `last_login_at`, `is_active`) | `search`, `is_active`, `exclude_owner`, `page` |
 | `GET /api/platform/organizations/{id}/teams/` | Active teams with `members_count` | `page` |
@@ -1373,6 +1373,27 @@ Storage values (`storage_bytes`, `usage.storage`, limit details) are always **by
   `/api/audit/events/` answers `403 PLAN_FEATURE_UNAVAILABLE` to OWNER and ADMIN. Events are still recorded.
 - The platform Organization detail gains `subscription {plan{id, code, name}, status, is_complimentary, trial_ends_at}`.
 
+#### Platform: Plans and prices
+
+Reads are for platform staff, writes for platform admins; no Organization context.
+
+| Endpoint | Body | Result |
+|---|---|---|
+| `GET /api/platform/plans/` | — | Every Plan, inactive ones included, as an array (not paginated): `id, code, name, description, monthly_price, annual_price, trial_days, is_public, is_default, is_free, is_active, entitlements, subscriptions_count` |
+| `POST /api/platform/plans/` | `code`, `name`, `description`, `monthly_price`, `annual_price`, `trial_days`, `is_public`, `is_default`, `entitlements` | `201` the Plan; `400` field errors |
+| `GET`, `PUT /api/platform/plans/{id}/` | as above without `code` (it never changes) | the Plan; omitted Entitlements keep their value |
+| `POST /api/platform/plans/{id}/deactivate/` · `/reactivate/` | — | the Plan; `409` for the default, the free or an already inactive / active Plan |
+| `GET /api/platform/organizations/{id}/subscription/` | — | `plan, status, is_complimentary, trial_ends_at, cycle, current_period_end, cancel_at_period_end, next_charge, plan_price, negotiated_price, negotiated_reason, minimum_price`; `404` without a Subscription |
+| `GET /api/platform/organizations/{id}/subscription/invoices/` | — | paginated Invoices, without `payment_url` |
+| `POST /api/platform/organizations/{id}/subscription/negotiated-price/` | `price`, `reason` | the Subscription above; `400` below `minimum_price`; `409` without a paid cycle or with a scheduled change or cancellation; `502 GATEWAY_UNAVAILABLE` |
+| `POST /api/platform/organizations/{id}/subscription/negotiated-price/remove/` | `reason` | the Subscription above; `409` when there is no negotiated price |
+
+- `entitlements` uses the catalog units (`storage_mb`, not bytes); `null` means unlimited. Errors come per key:
+  `details.entitlements.max_members`.
+- A Plan needs at least one price, each at least `minimum_price`; the free Plan stays at zero. Setting `is_default` takes
+  it from the previous default Plan; to unset it, choose another default.
+- A Subscription keeps the price it was sold at (`plan_price`), even when the Plan's price changes later.
+
 ### 19.3. Limits
 
 A creation over a limit answers `403 PLAN_LIMIT_REACHED` with `details {limit, current, max}`, where `current` is the
@@ -1398,8 +1419,8 @@ with a masked tax id.
 
 | Endpoint | Who | Request | Response |
 |---|---|---|---|
-| `GET /api/billing/subscription/` | OWNER, ADMIN | — | Increment 1 fields plus `current_period_end`, `next_charge {amount, date}` (`null` without a cycle or with a cancellation scheduled), `cancel_at_period_end`, `scheduled_change {plan{code, name}, cycle, effective_at}`, `pending_change {plan, cycle, amount, invoice, payment_url}` (`payment_url` `null` for ADMIN), `billing_profile_complete` |
-| `GET /api/billing/subscription/preview/?plan=<code>&cycle=<monthly\|annual>` | OWNER | — | `{kind: new\|upgrade\|downgrade, charged_now, recurring_amount, recurring_from, effective_at, requires_billing_profile}`; `400` for the current Plan and cycle, the free Plan (use cancel), an unpriced cycle or a non-public Plan |
+| `GET /api/billing/subscription/` | OWNER, ADMIN | — | Increment 1 fields plus `current_period_end`, `next_charge {amount, date}` (`null` without a cycle or with a cancellation scheduled), `cancel_at_period_end`, `scheduled_change {plan{code, name}, cycle, effective_at}`, `pending_change {plan, cycle, amount, invoice, payment_url}` (`payment_url` `null` for ADMIN), `billing_profile_complete`, `negotiated_price` (`null` when there is none) |
+| `GET /api/billing/subscription/preview/?plan=<code>&cycle=<monthly\|annual>` | OWNER | — | `{kind: new\|upgrade\|downgrade, charged_now, recurring_amount, recurring_from, effective_at, requires_billing_profile, negotiated_price_ends}` (`negotiated_price_ends {amount, date}`, or `null` without a negotiated price); `400` for the current Plan and cycle, the free Plan (use cancel), an unpriced cycle or a non-public Plan |
 | `POST /api/billing/subscription/change/` | OWNER | `{plan: <code>, cycle}` | `{subscription, payment_url}`; `400 BILLING_PROFILE_REQUIRED`, `409 INVALID_STATE` while a change waits for payment, `502 GATEWAY_UNAVAILABLE` |
 | `POST /api/billing/subscription/cancel/` | OWNER | — | `SubscriptionDetail`; `400` without a paid cycle or when already scheduled |
 | `POST /api/billing/subscription/resume/` | OWNER | — | `SubscriptionDetail`; undoes a scheduled cancellation or downgrade; `400` when nothing is scheduled |

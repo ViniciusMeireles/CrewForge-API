@@ -2768,7 +2768,13 @@ paths:
           - organization.reactivated
           - organization.suspended
           - organization.updated
+          - platform.plan.created
+          - platform.plan.deactivated
+          - platform.plan.reactivated
+          - platform.plan.updated
           - platform.subscription.plan_changed
+          - platform.subscription.price_negotiated
+          - platform.subscription.price_removed
           - stored_file.deleted
           - stored_file.updated
           - stored_file.uploaded
@@ -2855,6 +2861,12 @@ paths:
           * `billing.invoice.refunded` - Invoice refunded
           * `billing.profile.updated` - Billing details updated
           * `platform.subscription.plan_changed` - Plan changed by the platform
+          * `platform.subscription.price_negotiated` - Negotiated price set
+          * `platform.subscription.price_removed` - Negotiated price removed
+          * `platform.plan.created` - Plan created
+          * `platform.plan.updated` - Plan updated
+          * `platform.plan.deactivated` - Plan deactivated
+          * `platform.plan.reactivated` - Plan reactivated
       - in: query
         name: action__in
         schema:
@@ -3525,7 +3537,13 @@ paths:
           - organization.reactivated
           - organization.suspended
           - organization.updated
+          - platform.plan.created
+          - platform.plan.deactivated
+          - platform.plan.reactivated
+          - platform.plan.updated
           - platform.subscription.plan_changed
+          - platform.subscription.price_negotiated
+          - platform.subscription.price_removed
           - stored_file.deleted
           - stored_file.updated
           - stored_file.uploaded
@@ -3612,6 +3630,12 @@ paths:
           * `billing.invoice.refunded` - Invoice refunded
           * `billing.profile.updated` - Billing details updated
           * `platform.subscription.plan_changed` - Plan changed by the platform
+          * `platform.subscription.price_negotiated` - Negotiated price set
+          * `platform.subscription.price_removed` - Negotiated price removed
+          * `platform.plan.created` - Plan created
+          * `platform.plan.updated` - Plan updated
+          * `platform.plan.deactivated` - Plan deactivated
+          * `platform.plan.reactivated` - Plan reactivated
       - in: query
         name: action__in
         schema:
@@ -3798,6 +3822,24 @@ paths:
       summary: List organizations
       parameters:
       - in: query
+        name: billing_status
+        schema:
+          type: string
+          enum:
+          - active
+          - past_due
+          - restricted
+          - suspended
+          - trialing
+        description: |-
+          Billing status
+
+          * `trialing` - Trial
+          * `active` - Active
+          * `past_due` - Overdue
+          * `restricted` - Read-only
+          * `suspended` - Suspended
+      - in: query
         name: created_at_after
         schema:
           type: string
@@ -3914,6 +3956,24 @@ paths:
       summary: List organization invitations
       parameters:
       - in: query
+        name: billing_status
+        schema:
+          type: string
+          enum:
+          - active
+          - past_due
+          - restricted
+          - suspended
+          - trialing
+        description: |-
+          Billing status
+
+          * `trialing` - Trial
+          * `active` - Active
+          * `past_due` - Overdue
+          * `restricted` - Read-only
+          * `suspended` - Suspended
+      - in: query
         name: created_at_after
         schema:
           type: string
@@ -4010,6 +4070,24 @@ paths:
         staff.
       summary: List organization members
       parameters:
+      - in: query
+        name: billing_status
+        schema:
+          type: string
+          enum:
+          - active
+          - past_due
+          - restricted
+          - suspended
+          - trialing
+        description: |-
+          Billing status
+
+          * `trialing` - Trial
+          * `active` - Active
+          * `past_due` - Overdue
+          * `restricted` - Read-only
+          * `suspended` - Suspended
       - in: query
         name: created_at_after
         schema:
@@ -4143,6 +4221,221 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlatformOrganizationDetail'
           description: ''
+  /api/platform/organizations/{id}/subscription/:
+    get:
+      operationId: platform_organizations_subscription_retrieve
+      description: The plan, prices and next charge of the organization, for platform
+        staff.
+      summary: Get organization subscription
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Organization.
+        required: true
+      tags:
+      - Platform
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSubscriptionDetail'
+          description: ''
+  /api/platform/organizations/{id}/subscription/invoices/:
+    get:
+      operationId: platform_organizations_subscription_invoices_list
+      description: Paginated list of the invoices of the organization, for platform
+        staff.
+      summary: List organization invoices
+      parameters:
+      - in: query
+        name: billing_status
+        schema:
+          type: string
+          enum:
+          - active
+          - past_due
+          - restricted
+          - suspended
+          - trialing
+        description: |-
+          Billing status
+
+          * `trialing` - Trial
+          * `active` - Active
+          * `past_due` - Overdue
+          * `restricted` - Read-only
+          * `suspended` - Suspended
+      - in: query
+        name: created_at_after
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: created_at_before
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: deleted
+        schema:
+          type: boolean
+        description: Include deleted
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Organization.
+        required: true
+      - in: query
+        name: order_by
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - -active_members_count
+            - -created_at
+            - -last_access_at
+            - -name
+            - active_members_count
+            - created_at
+            - last_access_at
+            - name
+        description: |-
+          Ordering
+
+          * `name` - Name
+          * `-name` - Name (descending)
+          * `created_at` - Created at
+          * `-created_at` - Created at (descending)
+          * `last_access_at` - Last access at
+          * `-last_access_at` - Last access at (descending)
+          * `active_members_count` - Active members count
+          * `-active_members_count` - Active members count (descending)
+        explode: false
+        style: form
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Search
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - suspended
+        description: |-
+          Suspended organizations cannot be entered
+
+          * `active` - Active
+          * `suspended` - Suspended
+      tags:
+      - Platform
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPlatformInvoiceList'
+          description: ''
+  /api/platform/organizations/{id}/subscription/negotiated-price/:
+    post:
+      operationId: platform_organizations_subscription_negotiated_price_create
+      description: Charge this price instead of the plan price from the next charge,
+        until it is removed or the plan or cycle changes. Platform admins only; a
+        reason is recorded.
+      summary: Set negotiated price
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Organization.
+        required: true
+      tags:
+      - Platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NegotiatedPriceRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NegotiatedPriceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NegotiatedPriceRequest'
+        required: true
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSubscriptionDetail'
+          description: ''
+  /api/platform/organizations/{id}/subscription/negotiated-price/remove/:
+    post:
+      operationId: platform_organizations_subscription_negotiated_price_remove_create
+      description: Charge the plan price again from the next charge. Platform admins
+        only; a reason is recorded.
+      summary: Remove negotiated price
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Organization.
+        required: true
+      tags:
+      - Platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequiredRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReasonRequiredRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReasonRequiredRequest'
+        required: true
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSubscriptionDetail'
+          description: ''
   /api/platform/organizations/{id}/subscription/plan/:
     post:
       operationId: platform_organizations_subscription_plan_create
@@ -4224,6 +4517,24 @@ paths:
       description: Paginated list of the teams of the organization, for platform staff.
       summary: List organization teams
       parameters:
+      - in: query
+        name: billing_status
+        schema:
+          type: string
+          enum:
+          - active
+          - past_due
+          - restricted
+          - suspended
+          - trialing
+        description: |-
+          Billing status
+
+          * `trialing` - Trial
+          * `active` - Active
+          * `past_due` - Overdue
+          * `restricted` - Read-only
+          * `suspended` - Suspended
       - in: query
         name: created_at_after
         schema:
@@ -4368,6 +4679,162 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformOverview'
+          description: ''
+  /api/platform/plans/:
+    get:
+      operationId: platform_plans_list
+      description: Every plan, inactive ones included, for platform staff. Not paginated.
+      summary: List every plan
+      tags:
+      - Platform
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlatformPlan'
+          description: ''
+    post:
+      operationId: platform_plans_create
+      description: Create a plan. Platform admins only.
+      summary: Create plan
+      tags:
+      - Platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlatformPlanCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PlatformPlanCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PlatformPlanCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformPlan'
+          description: ''
+  /api/platform/plans/{id}/:
+    get:
+      operationId: platform_plans_retrieve
+      description: Return any plan with its limits, for platform staff.
+      summary: Get plan
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Plan.
+        required: true
+      tags:
+      - Platform
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformPlan'
+          description: ''
+    put:
+      operationId: platform_plans_update
+      description: Update a plan. Existing subscriptions keep their price; limits
+        change at once. Platform admins only.
+      summary: Update plan
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Plan.
+        required: true
+      tags:
+      - Platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlatformPlanInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PlatformPlanInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PlatformPlanInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformPlan'
+          description: ''
+  /api/platform/plans/{id}/deactivate/:
+    post:
+      operationId: platform_plans_deactivate_create
+      description: Stop offering the plan; its subscriptions keep it. Platform admins
+        only.
+      summary: Deactivate plan
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Plan.
+        required: true
+      tags:
+      - Platform
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformPlan'
+          description: ''
+  /api/platform/plans/{id}/reactivate/:
+    post:
+      operationId: platform_plans_reactivate_create
+      description: Offer the plan again. Platform admins only.
+      summary: Reactivate plan
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Plan.
+        required: true
+      tags:
+      - Platform
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformPlan'
           description: ''
   /api/platform/users/:
     get:
@@ -5434,6 +5901,12 @@ components:
       - billing.invoice.refunded
       - billing.profile.updated
       - platform.subscription.plan_changed
+      - platform.subscription.price_negotiated
+      - platform.subscription.price_removed
+      - platform.plan.created
+      - platform.plan.updated
+      - platform.plan.deactivated
+      - platform.plan.reactivated
       type: string
       description: |-
         * `organization.created` - Organization created
@@ -5500,6 +5973,12 @@ components:
         * `billing.invoice.refunded` - Invoice refunded
         * `billing.profile.updated` - Billing details updated
         * `platform.subscription.plan_changed` - Plan changed by the platform
+        * `platform.subscription.price_negotiated` - Negotiated price set
+        * `platform.subscription.price_removed` - Negotiated price removed
+        * `platform.plan.created` - Plan created
+        * `platform.plan.updated` - Plan updated
+        * `platform.plan.deactivated` - Plan deactivated
+        * `platform.plan.reactivated` - Plan reactivated
     ActorTypeEnum:
       enum:
       - user
@@ -5607,6 +6086,12 @@ components:
             * `billing.invoice.refunded` - Invoice refunded
             * `billing.profile.updated` - Billing details updated
             * `platform.subscription.plan_changed` - Plan changed by the platform
+            * `platform.subscription.price_negotiated` - Negotiated price set
+            * `platform.subscription.price_removed` - Negotiated price removed
+            * `platform.plan.created` - Plan created
+            * `platform.plan.updated` - Plan updated
+            * `platform.plan.deactivated` - Plan deactivated
+            * `platform.plan.reactivated` - Plan reactivated
         action_display:
           type: string
         actor_type:
@@ -5887,10 +6372,16 @@ components:
         requires_billing_profile:
           type: boolean
           readOnly: true
+        negotiated_price_ends:
+          allOf:
+          - $ref: '#/components/schemas/NegotiatedPriceEnds'
+          readOnly: true
+          nullable: true
       required:
       - charged_now
       - effective_at
       - kind
+      - negotiated_price_ends
       - recurring_amount
       - recurring_from
       - requires_billing_profile
@@ -7084,6 +7575,35 @@ components:
       - role
       - role_label
       - slug
+    NegotiatedPriceEnds:
+      type: object
+      properties:
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        date:
+          type: string
+          format: date
+          readOnly: true
+      required:
+      - amount
+      - date
+    NegotiatedPriceRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      required:
+      - price
+      - reason
     NextCharge:
       type: object
       properties:
@@ -8104,6 +8624,31 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PlatformInvitation'
+    PaginatedPlatformInvoiceList:
+      type: object
+      required:
+      - count
+      - next
+      - previous
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatformInvoice'
     PaginatedPlatformMemberList:
       type: object
       required:
@@ -8646,6 +9191,12 @@ components:
             * `billing.invoice.refunded` - Invoice refunded
             * `billing.profile.updated` - Billing details updated
             * `platform.subscription.plan_changed` - Plan changed by the platform
+            * `platform.subscription.price_negotiated` - Negotiated price set
+            * `platform.subscription.price_removed` - Negotiated price removed
+            * `platform.plan.created` - Plan created
+            * `platform.plan.updated` - Plan updated
+            * `platform.plan.deactivated` - Plan deactivated
+            * `platform.plan.reactivated` - Plan reactivated
         action_display:
           type: string
         actor_type:
@@ -8766,6 +9317,50 @@ components:
       - blocked_at
       - blocked_by
       - reason
+    PlatformEntitlements:
+      type: object
+      properties:
+        max_members:
+          type: integer
+          nullable: true
+        max_teams:
+          type: integer
+          nullable: true
+        storage_mb:
+          type: integer
+          nullable: true
+        audit:
+          type: boolean
+        audit_retention_days:
+          type: integer
+          nullable: true
+      required:
+      - audit
+      - audit_retention_days
+      - max_members
+      - max_teams
+      - storage_mb
+    PlatformEntitlementsInputRequest:
+      type: object
+      properties:
+        max_members:
+          type: integer
+          minimum: 0
+          nullable: true
+        max_teams:
+          type: integer
+          minimum: 0
+          nullable: true
+        storage_mb:
+          type: integer
+          minimum: 0
+          nullable: true
+        audit:
+          type: boolean
+        audit_retention_days:
+          type: integer
+          minimum: 0
+          nullable: true
     PlatformInvitation:
       type: object
       properties:
@@ -8806,6 +9401,50 @@ components:
       - id
       - last_email_sent_at
       - role
+    PlatformInvoice:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/InvoiceKindEnum'
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        issued_at:
+          type: string
+          format: date-time
+          readOnly: true
+        due_date:
+          type: string
+          format: date
+          readOnly: true
+        paid_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/InvoiceStatusEnum'
+          readOnly: true
+      required:
+      - amount
+      - description
+      - due_date
+      - id
+      - issued_at
+      - kind
+      - paid_at
+      - status
     PlatformMember:
       type: object
       properties:
@@ -9104,12 +9743,29 @@ components:
           type: integer
         users_new_30d:
           type: integer
+        mrr:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        organizations_trialing:
+          type: integer
+        organizations_past_due:
+          type: integer
+        organizations_restricted:
+          type: integer
+        organizations_billing_suspended:
+          type: integer
       required:
+      - mrr
       - organizations_active_30d
+      - organizations_billing_suspended
       - organizations_new_30d
       - organizations_new_7d
+      - organizations_past_due
+      - organizations_restricted
       - organizations_suspended
       - organizations_total
+      - organizations_trialing
       - users_blocked
       - users_new_30d
       - users_new_7d
@@ -9135,6 +9791,155 @@ components:
       - id
       - member_id
       - member_since
+    PlatformPlan:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+          description: Unique, stable identifier of the plan
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        monthly_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        annual_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        trial_days:
+          type: integer
+          readOnly: true
+        is_public:
+          type: boolean
+          readOnly: true
+          description: Offered for self-service
+        is_default:
+          type: boolean
+          readOnly: true
+          description: The plan new organizations try
+        is_free:
+          type: boolean
+          readOnly: true
+          description: The fallback plan
+        is_active:
+          type: boolean
+          readOnly: true
+          description: Is this record active or not
+        entitlements:
+          allOf:
+          - $ref: '#/components/schemas/PlatformEntitlements'
+          readOnly: true
+        subscriptions_count:
+          type: integer
+          readOnly: true
+      required:
+      - annual_price
+      - code
+      - description
+      - entitlements
+      - id
+      - is_active
+      - is_default
+      - is_free
+      - is_public
+      - monthly_price
+      - name
+      - subscriptions_count
+      - trial_days
+    PlatformPlanCreateRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 50
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+        monthly_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        annual_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        trial_days:
+          type: integer
+          maximum: 365
+          minimum: 0
+        is_public:
+          type: boolean
+        is_default:
+          type: boolean
+        entitlements:
+          $ref: '#/components/schemas/PlatformEntitlementsInputRequest'
+      required:
+      - annual_price
+      - code
+      - entitlements
+      - is_default
+      - is_public
+      - monthly_price
+      - name
+      - trial_days
+    PlatformPlanInputRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+        monthly_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        annual_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        trial_days:
+          type: integer
+          maximum: 365
+          minimum: 0
+        is_public:
+          type: boolean
+        is_default:
+          type: boolean
+        entitlements:
+          $ref: '#/components/schemas/PlatformEntitlementsInputRequest'
+      required:
+      - annual_price
+      - entitlements
+      - is_default
+      - is_public
+      - monthly_price
+      - name
+      - trial_days
     PlatformRoleEnum:
       enum:
       - none
@@ -9145,6 +9950,77 @@ components:
         * `none` - None
         * `support` - Support
         * `admin` - Admin
+    PlatformSubscriptionDetail:
+      type: object
+      properties:
+        plan:
+          allOf:
+          - $ref: '#/components/schemas/PlatformSubscriptionPlan'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SubscriptionStatusEnum'
+          readOnly: true
+        is_complimentary:
+          type: boolean
+          readOnly: true
+        trial_ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cycle:
+          readOnly: true
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/CycleEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        current_period_end:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cancel_at_period_end:
+          type: boolean
+          readOnly: true
+        next_charge:
+          allOf:
+          - $ref: '#/components/schemas/NextCharge'
+          nullable: true
+          readOnly: true
+        plan_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        negotiated_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        negotiated_reason:
+          type: string
+          readOnly: true
+        minimum_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - cancel_at_period_end
+      - current_period_end
+      - cycle
+      - is_complimentary
+      - minimum_price
+      - negotiated_price
+      - negotiated_reason
+      - next_charge
+      - plan
+      - plan_price
+      - status
+      - trial_ends_at
     PlatformSubscriptionPlan:
       type: object
       properties:
@@ -10175,6 +11051,12 @@ components:
           - $ref: '#/components/schemas/NextCharge'
           readOnly: true
           nullable: true
+        negotiated_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
         cancel_at_period_end:
           type: boolean
           readOnly: true
@@ -10197,6 +11079,7 @@ components:
       - current_period_end
       - cycle
       - is_complimentary
+      - negotiated_price
       - next_charge
       - pending_change
       - plan
@@ -10208,10 +11091,16 @@ components:
       enum:
       - trialing
       - active
+      - past_due
+      - restricted
+      - suspended
       type: string
       description: |-
         * `trialing` - Trial
         * `active` - Active
+        * `past_due` - Overdue
+        * `restricted` - Read-only
+        * `suspended` - Suspended
     SubscriptionUsage:
       type: object
       properties:

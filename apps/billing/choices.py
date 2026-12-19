@@ -5,6 +5,9 @@ from django.utils.translation import gettext_lazy as _
 class SubscriptionStatusChoices(models.TextChoices):
     TRIALING = 'trialing', _('Trial')
     ACTIVE = 'active', _('Active')
+    PAST_DUE = 'past_due', _('Overdue')
+    RESTRICTED = 'restricted', _('Read-only')
+    SUSPENDED = 'suspended', _('Suspended')
 
 
 class BillingCycleChoices(models.TextChoices):

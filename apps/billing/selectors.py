@@ -65,20 +65,20 @@ def _plan_summary(plan) -> dict:
     return {'code': plan.code, 'name': plan.name}
 
 
+def next_charge(subscription: Subscription) -> dict | None:
+    if not subscription.is_paid or subscription.cancel_at_period_end:
+        return None
+    return {
+        'amount': subscription.next_price,
+        'date': subscription.paid_period_end().date(),
+    }
+
+
 def subscription_detail(subscription: Subscription, *, can_manage: bool) -> dict:
-    from apps.billing import pricing
     from apps.billing.models.billing_profile import BillingProfile
     from apps.billing.models.invoice import Invoice
 
     organization = subscription.organization
-    next_charge = None
-    if subscription.is_paid and not subscription.cancel_at_period_end:
-        plan = subscription.scheduled_plan or subscription.plan
-        cycle = subscription.scheduled_cycle or subscription.paid_cycle()
-        next_charge = {
-            'amount': pricing.price(plan, cycle),
-            'date': subscription.paid_period_end().date(),
-        }
     scheduled_change = None
     if subscription.scheduled_plan_id is not None:
         scheduled_change = {
@@ -112,7 +112,8 @@ def subscription_detail(subscription: Subscription, *, can_manage: bool) -> dict
         'is_complimentary': subscription.is_complimentary,
         'usage': usage(organization),
         'current_period_end': subscription.current_period_end,
-        'next_charge': next_charge,
+        'next_charge': next_charge(subscription),
+        'negotiated_price': subscription.negotiated_price,
         'cancel_at_period_end': subscription.cancel_at_period_end,
         'scheduled_change': scheduled_change,
         'pending_change': pending_change,

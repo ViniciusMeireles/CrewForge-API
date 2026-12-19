@@ -106,6 +106,9 @@ limits, the Audit flag and its retention. Every Organization has exactly one **S
 Organization starts a 14-day trial of the default Plan (or the free Plan when its Owner already owns a trialing one),
 and existing Organizations got a complimentary one (`courtesy`). Limits refuse new creations and never remove data.
 
+Platform admins manage the Plans. A paid Subscription stores its **own price**, so editing a Plan never reprices it. A
+**negotiated price** replaces the own price from the next charge until it is removed or the Plan or cycle changes.
+
 ### Payments: Invoice / Billing Profile / Gateway Event
 
 Paid Plans are charged through a payment gateway (Asaas) behind an interface (`apps/billing/gateways/`, ADR-014). The

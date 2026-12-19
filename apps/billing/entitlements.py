@@ -55,10 +55,8 @@ def _valid_value(entry: Entitlement, value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
-def validate_entitlements(values: Any) -> None:
-    if not isinstance(values, dict):
-        raise ValidationError({'entitlements': _('Entitlements must be an object.')})
-    errors = []
+def entitlement_errors(values: dict) -> dict:
+    errors = {}
     for key, value in values.items():
         entry = CATALOG.get(key)
         if entry is None:
@@ -67,13 +65,21 @@ def validate_entitlements(values: Any) -> None:
             message = (
                 _('Enter true or false.')
                 if entry.kind == Kind.FLAG
-                else _('Enter a non-negative integer or null.')
+                else _('Enter a whole number, zero or more.')
             )
         else:
             continue
-        errors.append(f'{key}: {message}')
-    if errors:
-        raise ValidationError({'entitlements': errors})
+        errors[key] = message
+    return errors
+
+
+def validate_entitlements(values: Any) -> None:
+    if not isinstance(values, dict):
+        raise ValidationError({'entitlements': _('Entitlements must be an object.')})
+    if errors := entitlement_errors(values):
+        raise ValidationError(
+            {'entitlements': [f'{key}: {message}' for key, message in errors.items()]}
+        )
 
 
 def value(plan: Plan, key: str) -> Any:

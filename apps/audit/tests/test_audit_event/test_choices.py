@@ -72,6 +72,12 @@ CATALOG = {
     'billing.invoice.refunded',
     'billing.profile.updated',
     'platform.subscription.plan_changed',
+    'platform.subscription.price_negotiated',
+    'platform.subscription.price_removed',
+    'platform.plan.created',
+    'platform.plan.updated',
+    'platform.plan.deactivated',
+    'platform.plan.reactivated',
 }
 
 

@@ -1,7 +1,12 @@
+from decimal import Decimal
+
+from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.utils.formats import number_format
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
+from rest_framework.validators import UniqueValidator
 
 from apps.accounts.choices import MemberRoleChoices
 from apps.accounts.models.invitation import Invitation
@@ -11,9 +16,13 @@ from apps.accounts.serializers.organization import (
     OrganizationProfileDetailRelatedSerializer,
 )
 from apps.audit.serializers.audit_event import AuditEventSerializer
-from apps.billing.choices import SubscriptionStatusChoices
+from apps.billing import entitlements
+from apps.billing.choices import BillingCycleChoices, SubscriptionStatusChoices
+from apps.billing.models.invoice import Invoice
 from apps.billing.models.plan import Plan
 from apps.billing.models.subscription import Subscription
+from apps.billing.selectors import next_charge
+from apps.billing.serializers import InvoiceSerializer, NextChargeSerializer
 from apps.platform.impersonation import can_be_impersonated
 from apps.teams.models.team import Team
 
@@ -30,6 +39,11 @@ class PlatformOverviewSerializer(serializers.Serializer):
     users_blocked = serializers.IntegerField()
     users_new_7d = serializers.IntegerField()
     users_new_30d = serializers.IntegerField()
+    mrr = serializers.DecimalField(max_digits=14, decimal_places=2)
+    organizations_trialing = serializers.IntegerField()
+    organizations_past_due = serializers.IntegerField()
+    organizations_restricted = serializers.IntegerField()
+    organizations_billing_suspended = serializers.IntegerField()
 
 
 class PlatformUserRefSerializer(serializers.Serializer):
@@ -355,3 +369,194 @@ class OwnershipTransferSerializer(ReasonRequiredSerializer):
 
 class ImpersonationExitSerializer(serializers.Serializer):
     user = serializers.IntegerField(read_only=True)
+
+
+def minimum_price_message() -> str:
+    return _('Enter {min} or more.').format(
+        min=f'R$ {number_format(settings.BILLING_MIN_CHARGE, 2)}'
+    )
+
+
+def validate_minimum_price(value: Decimal) -> Decimal:
+    if value < settings.BILLING_MIN_CHARGE:
+        raise serializers.ValidationError(minimum_price_message())
+    return value
+
+
+class PlatformEntitlementsSerializer(serializers.Serializer):
+    max_members = serializers.IntegerField(allow_null=True)
+    max_teams = serializers.IntegerField(allow_null=True)
+    storage_mb = serializers.IntegerField(allow_null=True)
+    audit = serializers.BooleanField()
+    audit_retention_days = serializers.IntegerField(allow_null=True)
+
+
+class PlatformEntitlementsInputSerializer(serializers.Serializer):
+    max_members = serializers.IntegerField(allow_null=True, required=False, min_value=0)
+    max_teams = serializers.IntegerField(allow_null=True, required=False, min_value=0)
+    storage_mb = serializers.IntegerField(allow_null=True, required=False, min_value=0)
+    audit = serializers.BooleanField(required=False)
+    audit_retention_days = serializers.IntegerField(
+        allow_null=True, required=False, min_value=0
+    )
+
+
+@extend_schema_field(PlatformEntitlementsInputSerializer)
+class EntitlementsField(serializers.Field):
+    def to_representation(self, value: Plan) -> dict:
+        return {key: entitlements.value(value, key) for key in entitlements.CATALOG}
+
+    def get_attribute(self, instance: Plan) -> Plan:
+        return instance
+
+    def to_internal_value(self, data) -> dict:
+        if not isinstance(data, dict):
+            raise serializers.ValidationError(_('Entitlements must be an object.'))
+        if errors := entitlements.entitlement_errors(data):
+            raise serializers.ValidationError(
+                {key: [message] for key, message in errors.items()}
+            )
+        return data
+
+
+@extend_schema_field(PlatformEntitlementsSerializer)
+class ReadOnlyEntitlementsField(EntitlementsField):
+    pass
+
+
+class PlatformPlanSerializer(serializers.ModelSerializer):
+    entitlements = ReadOnlyEntitlementsField(read_only=True)
+    subscriptions_count = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Plan
+        fields = [
+            'id',
+            'code',
+            'name',
+            'description',
+            'monthly_price',
+            'annual_price',
+            'trial_days',
+            'is_public',
+            'is_default',
+            'is_free',
+            'is_active',
+            'entitlements',
+            'subscriptions_count',
+        ]
+        read_only_fields = fields
+
+
+WHOLE_NUMBER_MESSAGE = _('Enter a whole number, zero or more.')
+WHOLE_NUMBER_ERRORS = {
+    'invalid': WHOLE_NUMBER_MESSAGE,
+    'min_value': WHOLE_NUMBER_MESSAGE,
+}
+MAX_TRIAL_DAYS = 365
+
+
+class PlatformPlanInputSerializer(serializers.ModelSerializer):
+    trial_days = serializers.IntegerField(
+        min_value=0, max_value=MAX_TRIAL_DAYS, error_messages=WHOLE_NUMBER_ERRORS
+    )
+    is_public = serializers.BooleanField()
+    is_default = serializers.BooleanField()
+    entitlements = EntitlementsField()
+
+    class Meta:
+        model = Plan
+        fields = [
+            'name',
+            'description',
+            'monthly_price',
+            'annual_price',
+            'trial_days',
+            'is_public',
+            'is_default',
+            'entitlements',
+        ]
+        extra_kwargs = {
+            'monthly_price': {'required': True},
+            'annual_price': {'required': True},
+        }
+
+    def validate(self, attrs: dict) -> dict:
+        prices = {name: attrs[name] for name in ('monthly_price', 'annual_price')}
+        if self.instance is not None and self.instance.is_free:
+            errors = {
+                name: [_('The free plan costs nothing.')]
+                for name, value in prices.items()
+                if value != 0
+            }
+        elif all(value is None for value in prices.values()):
+            errors = {'monthly_price': [_('Enter at least one price.')]}
+        else:
+            errors = {
+                name: [minimum_price_message()]
+                for name, value in prices.items()
+                if value is not None and value < settings.BILLING_MIN_CHARGE
+            }
+        if errors:
+            raise serializers.ValidationError(errors)
+        return attrs
+
+
+class PlatformPlanCreateSerializer(PlatformPlanInputSerializer):
+    code = serializers.RegexField(
+        r'^[a-z0-9]+(-[a-z0-9]+)*$',
+        max_length=50,
+        validators=[
+            UniqueValidator(
+                queryset=Plan.objects.all(),
+                message=_('This code is already in use.'),
+            )
+        ],
+        error_messages={'invalid': _('Use lowercase letters, numbers and hyphens.')},
+    )
+
+    class Meta(PlatformPlanInputSerializer.Meta):
+        fields = ['code', *PlatformPlanInputSerializer.Meta.fields]
+
+
+class PlatformSubscriptionDetailSerializer(PlatformOrganizationSubscriptionSerializer):
+    cycle = serializers.ChoiceField(
+        choices=BillingCycleChoices.choices, allow_null=True, read_only=True
+    )
+    current_period_end = serializers.DateTimeField(allow_null=True, read_only=True)
+    cancel_at_period_end = serializers.BooleanField(read_only=True)
+    next_charge = serializers.SerializerMethodField()
+    plan_price = serializers.DecimalField(
+        source='price', max_digits=10, decimal_places=2, allow_null=True, read_only=True
+    )
+    negotiated_price = serializers.DecimalField(
+        max_digits=10, decimal_places=2, allow_null=True, read_only=True
+    )
+    negotiated_reason = serializers.CharField(read_only=True)
+    minimum_price = serializers.SerializerMethodField()
+
+    @extend_schema_field(NextChargeSerializer(allow_null=True))
+    def get_next_charge(self, obj: Subscription) -> dict | None:
+        charge = next_charge(obj)
+        return None if charge is None else NextChargeSerializer(charge).data
+
+    @extend_schema_field(serializers.DecimalField(max_digits=10, decimal_places=2))
+    def get_minimum_price(self, obj: Subscription) -> str:
+        return str(settings.BILLING_MIN_CHARGE)
+
+
+class PlatformInvoiceSerializer(InvoiceSerializer):
+    payment_url = None
+
+    class Meta:
+        model = Invoice
+        fields = [
+            name for name in InvoiceSerializer.Meta.fields if name != 'payment_url'
+        ]
+        read_only_fields = fields
+
+
+class NegotiatedPriceSerializer(ReasonRequiredSerializer):
+    price = serializers.DecimalField(
+        max_digits=10, decimal_places=2, validators=[validate_minimum_price]
+    )

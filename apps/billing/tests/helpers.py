@@ -91,6 +91,8 @@ def make_paid(
     subscription.plan = plan
     subscription.status = 'active'
     subscription.cycle = cycle
+    subscription.price = price
+    subscription.period_price = price
     subscription.trial_ends_at = None
     subscription.courtesy = ''
     subscription.current_period_start = end - timedelta(days=period_days)

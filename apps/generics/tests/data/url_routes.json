@@ -2037,5 +2037,137 @@
     "name": "billing:webhook-asaas",
     "path": "api/billing/webhooks/asaas/",
     "view": "AsaasWebhookView"
+  },
+  {
+    "actions": {
+      "get": "invoices"
+    },
+    "name": "platform:organizations-invoices",
+    "path": "api/platform/^organizations/(?P<pk>[^/.]+)/subscription/invoices/$",
+    "view": "PlatformOrganizationViewSet"
+  },
+  {
+    "actions": {
+      "get": "invoices"
+    },
+    "name": "platform:organizations-invoices",
+    "path": "api/platform/^organizations/(?P<pk>[^/.]+)/subscription/invoices\\.(?P<format>[a-z0-9]+)/?$",
+    "view": "PlatformOrganizationViewSet"
+  },
+  {
+    "actions": {
+      "post": "negotiated_price"
+    },
+    "name": "platform:organizations-negotiated-price",
+    "path": "api/platform/^organizations/(?P<pk>[^/.]+)/subscription/negotiated-price/$",
+    "view": "PlatformOrganizationViewSet"
+  },
+  {
+    "actions": {
+      "post": "negotiated_price"
+    },
+    "name": "platform:organizations-negotiated-price",
+    "path": "api/platform/^organizations/(?P<pk>[^/.]+)/subscription/negotiated-price\\.(?P<format>[a-z0-9]+)/?$",
+    "view": "PlatformOrganizationViewSet"
+  },
+  {
+    "actions": {
+      "post": "remove_negotiated_price"
+    },
+    "name": "platform:organizations-remove-negotiated-price",
+    "path": "api/platform/^organizations/(?P<pk>[^/.]+)/subscription/negotiated-price/remove/$",
+    "view": "PlatformOrganizationViewSet"
+  },
+  {
+    "actions": {
+      "post": "remove_negotiated_price"
+    },
+    "name": "platform:organizations-remove-negotiated-price",
+    "path": "api/platform/^organizations/(?P<pk>[^/.]+)/subscription/negotiated-price/remove\\.(?P<format>[a-z0-9]+)/?$",
+    "view": "PlatformOrganizationViewSet"
+  },
+  {
+    "actions": {
+      "get": "subscription"
+    },
+    "name": "platform:organizations-subscription",
+    "path": "api/platform/^organizations/(?P<pk>[^/.]+)/subscription/$",
+    "view": "PlatformOrganizationViewSet"
+  },
+  {
+    "actions": {
+      "get": "subscription"
+    },
+    "name": "platform:organizations-subscription",
+    "path": "api/platform/^organizations/(?P<pk>[^/.]+)/subscription\\.(?P<format>[a-z0-9]+)/?$",
+    "view": "PlatformOrganizationViewSet"
+  },
+  {
+    "actions": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "platform:plans-list",
+    "path": "api/platform/^plans/$",
+    "view": "PlatformPlanViewSet"
+  },
+  {
+    "actions": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "platform:plans-list",
+    "path": "api/platform/^plans\\.(?P<format>[a-z0-9]+)/?$",
+    "view": "PlatformPlanViewSet"
+  },
+  {
+    "actions": {
+      "get": "retrieve",
+      "put": "update"
+    },
+    "name": "platform:plans-detail",
+    "path": "api/platform/^plans/(?P<pk>[^/.]+)/$",
+    "view": "PlatformPlanViewSet"
+  },
+  {
+    "actions": {
+      "get": "retrieve",
+      "put": "update"
+    },
+    "name": "platform:plans-detail",
+    "path": "api/platform/^plans/(?P<pk>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$",
+    "view": "PlatformPlanViewSet"
+  },
+  {
+    "actions": {
+      "post": "deactivate"
+    },
+    "name": "platform:plans-deactivate",
+    "path": "api/platform/^plans/(?P<pk>[^/.]+)/deactivate/$",
+    "view": "PlatformPlanViewSet"
+  },
+  {
+    "actions": {
+      "post": "deactivate"
+    },
+    "name": "platform:plans-deactivate",
+    "path": "api/platform/^plans/(?P<pk>[^/.]+)/deactivate\\.(?P<format>[a-z0-9]+)/?$",
+    "view": "PlatformPlanViewSet"
+  },
+  {
+    "actions": {
+      "post": "reactivate"
+    },
+    "name": "platform:plans-reactivate",
+    "path": "api/platform/^plans/(?P<pk>[^/.]+)/reactivate/$",
+    "view": "PlatformPlanViewSet"
+  },
+  {
+    "actions": {
+      "post": "reactivate"
+    },
+    "name": "platform:plans-reactivate",
+    "path": "api/platform/^plans/(?P<pk>[^/.]+)/reactivate\\.(?P<format>[a-z0-9]+)/?$",
+    "view": "PlatformPlanViewSet"
   }
 ]

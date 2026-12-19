@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 
 from django.db import models
 from django.db.models import Q
@@ -89,6 +90,47 @@ class Subscription(BaseModel):
         blank=True,
         verbose_name=_('Pending cycle'),
     )
+    price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        verbose_name=_('Price'),
+    )
+    period_price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        verbose_name=_('Period price'),
+    )
+    scheduled_price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        verbose_name=_('Scheduled price'),
+    )
+    pending_price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        verbose_name=_('Pending price'),
+    )
+    negotiated_price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        verbose_name=_('Negotiated price'),
+    )
+    negotiated_reason = models.CharField(
+        max_length=500,
+        blank=True,
+        default='',
+        verbose_name=_('Negotiated price reason'),
+    )
     gateway_customer_id = models.CharField(
         max_length=64, blank=True, default='', verbose_name=_('Gateway customer id')
     )
@@ -133,6 +175,31 @@ class Subscription(BaseModel):
                 | Q(scheduled_plan__isnull=True),
                 name='billing_subscription_cancel_or_schedule',
             ),
+            models.CheckConstraint(
+                condition=Q(
+                    cycle__isnull=True, price__isnull=True, period_price__isnull=True
+                )
+                | Q(
+                    cycle__isnull=False,
+                    price__isnull=False,
+                    period_price__isnull=False,
+                ),
+                name='billing_subscription_cycle_has_price',
+            ),
+            models.CheckConstraint(
+                condition=Q(scheduled_plan__isnull=True, scheduled_price__isnull=True)
+                | Q(scheduled_plan__isnull=False, scheduled_price__isnull=False),
+                name='billing_subscription_scheduled_price',
+            ),
+            models.CheckConstraint(
+                condition=Q(pending_plan__isnull=True, pending_price__isnull=True)
+                | Q(pending_plan__isnull=False, pending_price__isnull=False),
+                name='billing_subscription_pending_price',
+            ),
+            models.CheckConstraint(
+                condition=Q(negotiated_price__isnull=True) | Q(cycle__isnull=False),
+                name='billing_subscription_negotiated_is_paid',
+            ),
             models.UniqueConstraint(
                 fields=['gateway_subscription_id'],
                 condition=~Q(gateway_subscription_id=''),
@@ -172,3 +239,25 @@ class Subscription(BaseModel):
         if self.cycle is None:
             raise ValueError('The subscription has no cycle.')
         return self.cycle
+
+    @property
+    def recurring_price(self) -> Decimal:
+        value = self.price if self.negotiated_price is None else self.negotiated_price
+        if value is None:
+            raise ValueError('The subscription has no price.')
+        return value
+
+    @property
+    def next_price(self) -> Decimal:
+        if self.scheduled_price is not None:
+            return self.scheduled_price
+        return self.recurring_price
+
+    def clear_negotiated_price(self) -> None:
+        self.negotiated_price = None
+        self.negotiated_reason = ''
+
+    def clear_scheduled_change(self) -> None:
+        self.scheduled_plan = None
+        self.scheduled_cycle = None
+        self.scheduled_price = None
