@@ -357,6 +357,8 @@ SPECTACULAR_SETTINGS = {
         'InvitationStatusEnum': 'apps.accounts.choices.InvitationStatusChoices',
         'OrganizationStatusEnum': 'apps.accounts.choices.OrganizationStatusChoices',
         'SubscriptionStatusEnum': 'apps.billing.choices.SubscriptionStatusChoices',
+        'InvoiceStatusEnum': 'apps.billing.choices.InvoiceStatusChoices',
+        'InvoiceKindEnum': 'apps.billing.choices.InvoiceKindChoices',
     },
     'SERVE_PERMISSIONS': ['apps.generics.permissions.ApiDocsPermission'],
     'SERVE_AUTHENTICATION': [

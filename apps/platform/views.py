@@ -7,6 +7,7 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -16,6 +17,8 @@ from apps.accounts.models.member import Member
 from apps.accounts.models.organization import Organization
 from apps.accounts.serializers.session import SessionSerializer
 from apps.audit.models.audit_event import AuditEvent
+from apps.billing.models.invoice import Invoice
+from apps.billing.models.subscription import Subscription
 from apps.generics.errors import InvalidState
 from apps.generics.mixins.views import FilterOptionsMixin
 from apps.platform.choices import ImpersonationEndReasonChoices
@@ -27,22 +30,37 @@ from apps.platform.filters import (
 )
 from apps.platform.impersonation import end_impersonation, start_impersonation
 from apps.platform.permissions import IsPlatformAdmin, IsPlatformStaff
+from apps.platform.plans import (
+    create_plan,
+    deactivate_plan,
+    reactivate_plan,
+    remove_negotiated_price,
+    set_negotiated_price,
+    update_plan,
+)
 from apps.platform.selectors import (
     organization_detail_queryset,
     organizations_queryset,
     overview,
+    plans_queryset,
     users_queryset,
 )
 from apps.platform.serializers import (
     ChangePlanSerializer,
     ImpersonationExitSerializer,
+    NegotiatedPriceSerializer,
     OwnershipTransferSerializer,
     PlatformAuditEventSerializer,
     PlatformInvitationSerializer,
+    PlatformInvoiceSerializer,
     PlatformMemberSerializer,
     PlatformOrganizationDetailSerializer,
     PlatformOrganizationListSerializer,
     PlatformOverviewSerializer,
+    PlatformPlanCreateSerializer,
+    PlatformPlanInputSerializer,
+    PlatformPlanSerializer,
+    PlatformSubscriptionDetailSerializer,
     PlatformTeamSerializer,
     PlatformUserDetailSerializer,
     PlatformUserListSerializer,
@@ -63,7 +81,15 @@ from apps.platform.services import (
 from apps.teams.models.team import Team
 
 PLATFORM_TAGS = [_('Platform')]
-TAB_ACTIONS = ('members', 'teams', 'invitations')
+TAB_ACTIONS = (
+    'members',
+    'teams',
+    'invitations',
+    'subscription',
+    'invoices',
+    'negotiated_price',
+    'remove_negotiated_price',
+)
 MEMBER_PARAMETERS = [
     OpenApiParameter('search', OpenApiTypes.STR),
     OpenApiParameter('is_active', OpenApiTypes.BOOL),
@@ -226,10 +252,42 @@ def action_schema(request, response, summary, description):
             'becomes an admin. Both are emailed.'
         ),
     ),
+    subscription=read_schema(
+        _('Get organization subscription'),
+        _('The plan, prices and next charge of the organization, for platform staff.'),
+        responses={200: PlatformSubscriptionDetailSerializer},
+    ),
+    invoices=read_schema(
+        _('List organization invoices'),
+        _('Paginated list of the invoices of the organization, for platform staff.'),
+        responses=PlatformInvoiceSerializer(many=True),
+    ),
+    negotiated_price=action_schema(
+        NegotiatedPriceSerializer,
+        PlatformSubscriptionDetailSerializer,
+        _('Set negotiated price'),
+        _(
+            'Charge this price instead of the plan price from the next charge, until '
+            'it is removed or the plan or cycle changes.'
+        ),
+    ),
+    remove_negotiated_price=action_schema(
+        ReasonRequiredSerializer,
+        PlatformSubscriptionDetailSerializer,
+        _('Remove negotiated price'),
+        _('Charge the plan price again from the next charge.'),
+    ),
 )
 class PlatformOrganizationViewSet(PlatformActionsViewSet):
     filterset_class = PlatformOrganizationFilter
-    account_actions = ('suspend', 'reactivate', 'transfer_ownership', 'change_plan')
+    account_actions = (
+        'suspend',
+        'reactivate',
+        'transfer_ownership',
+        'change_plan',
+        'negotiated_price',
+        'remove_negotiated_price',
+    )
     detail_serializer_class = PlatformOrganizationDetailSerializer
 
     def get_queryset(self):
@@ -294,6 +352,134 @@ class PlatformOrganizationViewSet(PlatformActionsViewSet):
             .order_by('expired_at', 'id')
         )
         return self.paginated(queryset, PlatformInvitationSerializer)
+
+    def subscription_response(self, organization: Organization) -> Response:
+        subscription = (
+            Subscription.objects.select_related('plan')
+            .filter(organization=organization)
+            .first()
+        )
+        if subscription is None:
+            raise NotFound(_('This organization has no subscription.'))
+        return Response(PlatformSubscriptionDetailSerializer(subscription).data)
+
+    @action(detail=True, methods=['get'])
+    def subscription(self, request, *args, **kwargs):
+        return self.subscription_response(self.get_object())
+
+    @action(detail=True, methods=['get'], url_path='subscription/invoices')
+    def invoices(self, request, *args, **kwargs):
+        queryset = Invoice.objects.filter(
+            subscription__organization=self.get_object()
+        ).order_by('-issued_at', '-id')
+        return self.paginated(queryset, PlatformInvoiceSerializer)
+
+    def run_price_action(self, service, request_serializer) -> Response:
+        organization = self.get_object()
+        serializer = request_serializer(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        service(self.request, organization, **serializer.validated_data)
+        return self.subscription_response(organization)
+
+    @action(detail=True, methods=['post'], url_path='subscription/negotiated-price')
+    def negotiated_price(self, request, *args, **kwargs):
+        return self.run_price_action(set_negotiated_price, NegotiatedPriceSerializer)
+
+    @action(
+        detail=True,
+        methods=['post'],
+        url_path='subscription/negotiated-price/remove',
+    )
+    def remove_negotiated_price(self, request, *args, **kwargs):
+        return self.run_price_action(remove_negotiated_price, ReasonRequiredSerializer)
+
+
+@extend_schema_view(
+    list=read_schema(
+        _('List every plan'),
+        _('Every plan, inactive ones included, for platform staff. Not paginated.'),
+    ),
+    retrieve=read_schema(
+        _('Get plan'), _('Return any plan with its limits, for platform staff.')
+    ),
+    create=extend_schema(
+        tags=PLATFORM_TAGS,
+        summary=_('Create plan'),
+        description=_('Create a plan. Platform admins only.'),
+        request=PlatformPlanCreateSerializer,
+        responses={201: PlatformPlanSerializer},
+    ),
+    update=extend_schema(
+        tags=PLATFORM_TAGS,
+        summary=_('Update plan'),
+        description=_(
+            'Update a plan. Existing subscriptions keep their price; limits change '
+            'at once. Platform admins only.'
+        ),
+        request=PlatformPlanInputSerializer,
+        responses={200: PlatformPlanSerializer},
+    ),
+    deactivate=extend_schema(
+        tags=PLATFORM_TAGS,
+        summary=_('Deactivate plan'),
+        description=_(
+            'Stop offering the plan; its subscriptions keep it. Platform admins only.'
+        ),
+        request=None,
+        responses={200: PlatformPlanSerializer},
+    ),
+    reactivate=extend_schema(
+        tags=PLATFORM_TAGS,
+        summary=_('Reactivate plan'),
+        description=_('Offer the plan again. Platform admins only.'),
+        request=None,
+        responses={200: PlatformPlanSerializer},
+    ),
+)
+class PlatformPlanViewSet(viewsets.GenericViewSet):
+    http_method_names = ['get', 'head', 'options', 'post', 'put']
+    serializer_class = PlatformPlanSerializer
+    filter_backends: list = []
+    pagination_class = None
+
+    def get_queryset(self):
+        return plans_queryset()
+
+    def get_permissions(self):
+        if self.action in ('list', 'retrieve', 'metadata'):
+            return [IsPlatformStaff()]
+        return [IsPlatformAdmin()]
+
+    def plan_response(self, plan_id: int, status_code=status.HTTP_200_OK) -> Response:
+        plan = self.get_queryset().get(pk=plan_id)
+        return Response(self.get_serializer(plan).data, status=status_code)
+
+    def list(self, request, *args, **kwargs):
+        return Response(self.get_serializer(self.get_queryset(), many=True).data)
+
+    def retrieve(self, request, *args, **kwargs):
+        return Response(self.get_serializer(self.get_object()).data)
+
+    def create(self, request, *args, **kwargs):
+        serializer = PlatformPlanCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        plan = create_plan(request, serializer.validated_data)
+        return self.plan_response(plan.pk, status.HTTP_201_CREATED)
+
+    def update(self, request, *args, **kwargs):
+        plan = self.get_object()
+        serializer = PlatformPlanInputSerializer(plan, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        update_plan(request, plan.pk, serializer.validated_data)
+        return self.plan_response(plan.pk)
+
+    @action(detail=True, methods=['post'])
+    def deactivate(self, request, *args, **kwargs):
+        return self.plan_response(deactivate_plan(request, self.get_object().pk).pk)
+
+    @action(detail=True, methods=['post'])
+    def reactivate(self, request, *args, **kwargs):
+        return self.plan_response(reactivate_plan(request, self.get_object().pk).pk)
 
 
 @extend_schema_view(

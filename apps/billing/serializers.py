@@ -113,6 +113,9 @@ class SubscriptionDetailSerializer(serializers.Serializer):
     usage = SubscriptionUsageSerializer(read_only=True)
     current_period_end = serializers.DateTimeField(allow_null=True, read_only=True)
     next_charge = NextChargeSerializer(allow_null=True, read_only=True)
+    negotiated_price = serializers.DecimalField(
+        max_digits=10, decimal_places=2, allow_null=True, read_only=True
+    )
     cancel_at_period_end = serializers.BooleanField(read_only=True)
     scheduled_change = ScheduledChangeSerializer(allow_null=True, read_only=True)
     pending_change = PendingChangeSerializer(allow_null=True, read_only=True)
@@ -128,6 +131,11 @@ class ChangeRequestSerializer(serializers.Serializer):
         self.fields['plan'].queryset = Plan.objects.offered()
 
 
+class NegotiatedPriceEndsSerializer(serializers.Serializer):
+    amount = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
+    date = serializers.DateField(read_only=True)
+
+
 class ChangePreviewSerializer(serializers.Serializer):
     kind = serializers.ChoiceField(choices=ChangeKindChoices.choices, read_only=True)
     charged_now = serializers.DecimalField(
@@ -139,6 +147,9 @@ class ChangePreviewSerializer(serializers.Serializer):
     recurring_from = serializers.DateField(read_only=True)
     effective_at = serializers.DateTimeField(read_only=True)
     requires_billing_profile = serializers.BooleanField(read_only=True)
+    negotiated_price_ends = NegotiatedPriceEndsSerializer(
+        allow_null=True, read_only=True
+    )
 
 
 @extend_schema_field({'type': 'string', 'nullable': True})

@@ -6,6 +6,7 @@ from apps.platform.views import (
     PlatformAuditEventViewSet,
     PlatformOrganizationViewSet,
     PlatformOverviewView,
+    PlatformPlanViewSet,
     PlatformUserViewSet,
 )
 
@@ -14,6 +15,7 @@ app_name = 'platform'
 router = routers.DefaultRouter()
 router.register(r'organizations', PlatformOrganizationViewSet, basename='organizations')
 router.register(r'users', PlatformUserViewSet, basename='users')
+router.register(r'plans', PlatformPlanViewSet, basename='plans')
 router.register(r'audit-events', PlatformAuditEventViewSet, basename='audit_events')
 
 urlpatterns = [

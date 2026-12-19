@@ -8,7 +8,11 @@ from django.db import models
 
 from apps.accounts.models.organization import Organization
 from apps.accounts.utils.requests import get_member, get_organization_id
-from apps.audit.choices import ACCOUNT_ACTION_PREFIXES, AuditActorTypeChoices
+from apps.audit.choices import (
+    ACCOUNT_ACTION_PREFIXES,
+    PLAN_ACTION_PREFIX,
+    AuditActorTypeChoices,
+)
 from apps.audit.models.audit_event import AuditEvent
 from apps.generics.utils.requests import client_ip
 
@@ -116,7 +120,7 @@ def _actor_fields(request, organization_id, actor_member) -> dict:
 
 
 def _organization_id(action, request, target, organization_id):
-    if is_account_action(action):
+    if is_account_action(action) or action.startswith(PLAN_ACTION_PREFIX):
         return None
     if organization_id is not None:
         return organization_id

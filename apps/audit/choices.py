@@ -151,6 +151,18 @@ class AuditActionChoices(models.TextChoices):
         'platform.subscription.plan_changed',
         _('Plan changed by the platform'),
     )
+    PLATFORM_SUBSCRIPTION_PRICE_NEGOTIATED = (
+        'platform.subscription.price_negotiated',
+        _('Negotiated price set'),
+    )
+    PLATFORM_SUBSCRIPTION_PRICE_REMOVED = (
+        'platform.subscription.price_removed',
+        _('Negotiated price removed'),
+    )
+    PLATFORM_PLAN_CREATED = 'platform.plan.created', _('Plan created')
+    PLATFORM_PLAN_UPDATED = 'platform.plan.updated', _('Plan updated')
+    PLATFORM_PLAN_DEACTIVATED = 'platform.plan.deactivated', _('Plan deactivated')
+    PLATFORM_PLAN_REACTIVATED = 'platform.plan.reactivated', _('Plan reactivated')
 
 
 class AuditActorTypeChoices(models.TextChoices):
@@ -160,6 +172,7 @@ class AuditActorTypeChoices(models.TextChoices):
 
 
 ACCOUNT_ACTION_PREFIXES = ('auth.', 'user.')
+PLAN_ACTION_PREFIX = 'platform.plan.'
 
 CHANGE_FIELD_LABELS = {
     'owner': _('Owner'),
@@ -169,4 +182,10 @@ CHANGE_FIELD_LABELS = {
     'subscription_status': _('Subscription status'),
     'courtesy': _('Courtesy'),
     'cycle': _('Cycle'),
+    'negotiated_price': _('Negotiated price'),
+    'max_members': _('Maximum members'),
+    'max_teams': _('Maximum teams'),
+    'storage_mb': _('Storage (MB)'),
+    'audit': _('Audit trail'),
+    'audit_retention_days': _('Audit retention (days)'),
 }

@@ -57,6 +57,13 @@ class ClassifyTestCase(TestCase):
             pricing.classify(self.subscription, self.cheap, 'annual'), 'downgrade'
         )
 
+    def test_cycle_no_longer_priced_compares_the_own_price(self):
+        self.paid(PlanFactory(monthly_price=None), 'monthly')
+        self.subscription.price = Decimal('99.00')
+        self.assertEqual(
+            pricing.classify(self.subscription, self.cheap, 'monthly'), 'downgrade'
+        )
+
     def test_same_plan_free_plan_and_unpriced_cycle_are_refused(self):
         self.paid(pro_plan(), 'monthly')
         unpriced = PlanFactory(annual_price=None)
@@ -83,6 +90,8 @@ class ProrationTestCase(TestCase):
         )
         self.subscription.plan = self.hundred
         self.subscription.cycle = 'monthly'
+        self.subscription.price = Decimal('100.00')
+        self.subscription.period_price = Decimal('100.00')
         self.subscription.current_period_start = NOW - timedelta(days=15)
         self.subscription.current_period_end = NOW + timedelta(days=15)
 
@@ -90,6 +99,20 @@ class ProrationTestCase(TestCase):
         self.assertEqual(
             pricing.proration(self.subscription, self.two_hundred, 'monthly', NOW),
             Decimal('50.00'),
+        )
+
+    def test_grandfathered_price_is_the_credit(self):
+        self.subscription.period_price = Decimal('80.00')
+        self.assertEqual(
+            pricing.proration(self.subscription, self.two_hundred, 'monthly', NOW),
+            Decimal('60.00'),
+        )
+
+    def test_never_negative(self):
+        self.subscription.period_price = Decimal('900.00')
+        self.assertEqual(
+            pricing.proration(self.subscription, self.two_hundred, 'monthly', NOW),
+            Decimal('0.00'),
         )
 
     def test_period_edges(self):

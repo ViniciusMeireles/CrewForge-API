@@ -34,6 +34,14 @@ def monthly_equivalent(plan: Plan, cycle: str) -> Decimal:
     return value / MONTHS[cycle]
 
 
+def current_monthly_equivalent(subscription: Subscription) -> Decimal:
+    cycle = subscription.paid_cycle()
+    value = price(subscription.plan, cycle)
+    if value is None:
+        value = subscription.price or Decimal('0')
+    return value / MONTHS[cycle]
+
+
 def add_months(moment: datetime, months: int) -> datetime:
     month_index = moment.month - 1 + months
     year = moment.year + month_index // 12
@@ -64,7 +72,7 @@ def classify(subscription: Subscription, plan: Plan, cycle: str) -> str:
     ):
         return ChangeKindChoices.DOWNGRADE
     if plan.pk != subscription.plan_id:
-        current = monthly_equivalent(subscription.plan, current_cycle)
+        current = current_monthly_equivalent(subscription)
         compared_cycle = cycle if price(plan, current_cycle) is None else current_cycle
         if monthly_equivalent(plan, compared_cycle) < current:
             return ChangeKindChoices.DOWNGRADE
@@ -80,7 +88,7 @@ def proration(
         return Decimal('0.00')
     period_seconds = (end - start).total_seconds()
     remaining = (end - now).total_seconds()
-    current_price = price(subscription.plan, subscription.paid_cycle()) or Decimal('0')
+    current_price = subscription.period_price or Decimal('0')
     if cycle == subscription.cycle:
         delta = (price(plan, cycle) or Decimal('0')) - current_price
         amount = delta * Decimal(remaining) / Decimal(period_seconds)
