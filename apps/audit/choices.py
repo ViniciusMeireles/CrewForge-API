@@ -144,6 +144,22 @@ class AuditActionChoices(models.TextChoices):
         'billing.subscription.canceled',
         _('Subscription canceled'),
     )
+    BILLING_SUBSCRIPTION_PAST_DUE = (
+        'billing.subscription.past_due',
+        _('Payment overdue'),
+    )
+    BILLING_SUBSCRIPTION_RESTRICTED = (
+        'billing.subscription.restricted',
+        _('Organization restricted'),
+    )
+    BILLING_SUBSCRIPTION_SUSPENDED = (
+        'billing.subscription.suspended',
+        _('Organization suspended for non-payment'),
+    )
+    BILLING_SUBSCRIPTION_REACTIVATED = (
+        'billing.subscription.reactivated',
+        _('Subscription reactivated'),
+    )
     BILLING_INVOICE_PAID = ('billing.invoice.paid', _('Invoice paid'))
     BILLING_INVOICE_REFUNDED = ('billing.invoice.refunded', _('Invoice refunded'))
     BILLING_PROFILE_UPDATED = ('billing.profile.updated', _('Billing details updated'))

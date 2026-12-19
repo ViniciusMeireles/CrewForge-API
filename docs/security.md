@@ -217,6 +217,12 @@ These rules are non-negotiable:
   exempt through `organization_context_exempt_actions` (Organization list/create/login, received invitations, accept,
   decline, signup by invitation), together with their `filter-options` / `form-options` routes; the Organization login and invitation acceptance refuse suspended Organizations
   themselves.
+- **Billing state** (ADR-015, behind `BILLING_DELINQUENCY_ENABLED`): the same `check_permissions` calls
+  `refuse_billing_state` right after the manual suspension, which always wins. `restricted` refuses unsafe methods with
+  `403 BILLING_RESTRICTED`; `suspended` refuses everything with `403 BILLING_SUSPENDED` and drops the context of everyone but
+  the Owner. Every Organization-scoped view is covered; only the billing views set `billing_state_exempt`
+  (`test_enforcement.py` walks the URLs and fails on a view outside the mixin or an unexpected opt-out). `authorize()` allows
+  only the billing actions while suspended. The refusals carry no billing data, because every Role receives them.
 - Organization login rotates the session key (`cycle_key`) to prevent session
   fixation.
 - Login, signup and password reset use the `auth` throttle scope; refresh uses
@@ -353,6 +359,7 @@ event-specific ids — never emails, passwords or tokens.
 | `organization.login`, `invitation.accepted`, `member.readmitted` | INFO | Yes |
 | `account.blocked_sign_in` | WARNING | No |
 | `organization.suspended_context_refused` (with `organization_id`) | INFO | No |
+| `billing.write_refused` (with `organization_id` and `status`; every request while `suspended`) | INFO | No |
 | `impersonation.started` / `impersonation.ended` / `impersonation.expired` | INFO | No (the account events are recorded separately) |
 
 **Persisted** events are also stored as Audit Events (`apps/audit`) whenever the event name

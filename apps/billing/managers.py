@@ -28,6 +28,9 @@ class InvoiceQuerySet(BaseQuerySet):
     def open(self):
         return self.filter(status__in=('pending', 'overdue'))
 
+    def counting(self):
+        return self.filter(status='overdue', subscription__cycle__isnull=False)
+
 
 class GatewayEventQuerySet(models.QuerySet):
     def unprocessed(self):

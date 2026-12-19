@@ -13,7 +13,8 @@ from rest_framework import status as http_status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from apps.accounts.exceptions import OrganizationSuspended
+from apps.accounts.access import can_enter
+from apps.accounts.exceptions import BillingSuspended, OrganizationSuspended
 from apps.accounts.filters.organization import OrganizationFilter
 from apps.accounts.mixins.views import ModelViewSetMixin
 from apps.accounts.models.organization import Organization
@@ -30,7 +31,8 @@ from apps.accounts.services.organizations import (
 )
 from apps.accounts.utils.requests import get_member
 from apps.audit.choices import AuditActionChoices
-from apps.billing.selectors import session_subscription
+from apps.billing.payments import end_for_deleted_organization
+from apps.billing.selectors import is_read_only, session_subscription
 from apps.generics.mixins.views import FilterOptionsMixin
 from apps.generics.utils.filters import orderable_filter_factory
 from apps.generics.utils.schema import (
@@ -130,6 +132,8 @@ class OrganizationViewSet(FilterOptionsMixin, ModelViewSetMixin, viewsets.ModelV
         queryset = super().get_queryset()
         if self.action in ('list', 'retrieve'):
             queryset = queryset.with_logo_images()
+        if self.action in ('list', 'login') and self.auth_user:
+            queryset = queryset.for_member_cards(self.auth_user)
         if self.action in ('retrieve', 'update', 'partial_update'):
             queryset = queryset.with_owner()
         if self.action == 'create':
@@ -157,6 +161,13 @@ class OrganizationViewSet(FilterOptionsMixin, ModelViewSetMixin, viewsets.ModelV
             return OrganizationDetailSerializer
         return super().get_serializer_class()
 
+    def perform_destroy(self, instance):
+        with self.audited():
+            end_for_deleted_organization(
+                instance, request=self.request, actor_member=self.auth_member
+            )
+            super().perform_destroy(instance)
+
     @action(detail=True, methods=['post'])
     def login(self, request, *args, **kwargs):
         """Login to the organization."""
@@ -172,6 +183,8 @@ class OrganizationViewSet(FilterOptionsMixin, ModelViewSetMixin, viewsets.ModelV
             )
         if organization.is_suspended:
             raise OrganizationSuspended()
+        if not can_enter(organization, organization.viewer_role):
+            raise BillingSuspended()
 
         request.session.cycle_key()
         request.session['organization_id'] = organization.id
@@ -183,10 +196,11 @@ class OrganizationViewSet(FilterOptionsMixin, ModelViewSetMixin, viewsets.ModelV
 
         data = {
             'user': user,
-            'organizations': user.active_organizations.select_related('profile'),
+            'organizations': user.active_organizations.for_member_cards(user),
             'organization': organization,
             'member': member,
             'impersonation': getattr(request, 'impersonation', None),
+            'read_only': is_read_only(member),
             'subscription': session_subscription(member),
         }
         serializer = SessionSerializer(instance=data, context={'request': request})

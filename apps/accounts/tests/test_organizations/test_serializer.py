@@ -66,7 +66,15 @@ class OrganizationSerializerTestCase(APITestCaseMixin, APITestCase):
         response = self.client.get(self.list_url)
         self.assertEqual(response.status_code, http_status.HTTP_200_OK)
         result = response.data['results'][0]
-        expected_fields = {'id', 'name', 'slug', 'status', 'profile'}
+        expected_fields = {
+            'id',
+            'name',
+            'slug',
+            'status',
+            'profile',
+            'billing_suspended',
+            'can_enter',
+        }
         self.assertEqual(set(result.keys()), expected_fields)
 
     def test_validate_duplicate_slug(self):

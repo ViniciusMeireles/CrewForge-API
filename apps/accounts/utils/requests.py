@@ -1,8 +1,9 @@
 from rest_framework.request import Request
 
-from apps.accounts.choices import OrganizationStatusChoices
+from apps.accounts.choices import MemberRoleChoices, OrganizationStatusChoices
 from apps.accounts.models.member import Member
 from apps.accounts.models.organization import Organization
+from apps.billing.enforcement import SUSPENDED, organization_status
 
 MEMBER_CACHE_ATTRIBUTE = '_auth_member_cache'
 
@@ -72,6 +73,23 @@ def clear_suspended_organization_context(request: Request) -> int | None:
         return None
     request.session.pop('organization_id', None)
     return organization_id
+
+
+def clear_billing_suspended_context(request: Request) -> int | None:
+    """
+    Drop the session's Organization when it is suspended for non-payment.
+
+    The Owner keeps the context, to pay or to cancel (BR-26). Returns the dropped id.
+    """
+    member = get_member(request)
+    if (
+        member is None
+        or member.role == MemberRoleChoices.OWNER
+        or organization_status(member.organization) != SUSPENDED
+    ):
+        return None
+    request.session.pop('organization_id', None)
+    return member.organization_id
 
 
 def is_same_organization_scope(

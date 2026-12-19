@@ -78,7 +78,9 @@ class AsaasClientTestCase(SimpleTestCase):
             'CONFIRMED': 'paid',
             'OVERDUE': 'overdue',
             'REFUNDED': 'refunded',
-            'CHARGEBACK_REQUESTED': 'refunded',
+            'CHARGEBACK_REQUESTED': 'overdue',
+            'CHARGEBACK_DISPUTE': 'overdue',
+            'AWAITING_CHARGEBACK_REVERSAL': 'paid',
         }
         for asaas_status, expected in cases.items():
             with self.subTest(status=asaas_status):
@@ -98,6 +100,10 @@ class AsaasClientTestCase(SimpleTestCase):
                 self.assertEqual(payment.status, expected)
                 self.assertEqual(payment.value, Decimal('99'))
                 self.assertEqual(payment.paid_at is not None, expected == 'paid')
+                self.assertEqual(
+                    payment.disputed,
+                    asaas_status in ('CHARGEBACK_REQUESTED', 'CHARGEBACK_DISPUTE'),
+                )
 
     def test_deleted_payment_is_canceled(self):
         self.answer(

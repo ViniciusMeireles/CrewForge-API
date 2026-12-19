@@ -109,6 +109,14 @@ and existing Organizations got a complimentary one (`courtesy`). Limits refuse n
 Platform admins manage the Plans. A paid Subscription stores its **own price**, so editing a Plan never reprices it. A
 **negotiated price** replaces the own price from the next charge until it is removed or the Plan or cycle changes.
 
+### Delinquency
+
+An overdue Invoice of a paid Subscription makes it `past_due` (day 1, notices only), `restricted` (day 8, read-only),
+`suspended` (day 22, only the Owner, only billing) and closes it on day 60 (free Plan, data kept). A disputed payment restricts at
+once. Paying restores access at once; the Owner can also cancel with immediate effect. The billing state lives in
+`Subscription.status`, apart from the platform's manual suspension (`Organization.status`), which always prevails. The rules are
+one pure function (`apps/billing/delinquency.py`); `apps/billing/enforcement.py` answers what applies now.
+
 ### Payments: Invoice / Billing Profile / Gateway Event
 
 Paid Plans are charged through a payment gateway (Asaas) behind an interface (`apps/billing/gateways/`, ADR-014). The

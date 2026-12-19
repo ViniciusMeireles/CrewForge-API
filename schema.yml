@@ -2743,8 +2743,12 @@ paths:
           - billing.subscription.canceled
           - billing.subscription.change_canceled
           - billing.subscription.change_scheduled
+          - billing.subscription.past_due
           - billing.subscription.plan_changed
+          - billing.subscription.reactivated
+          - billing.subscription.restricted
           - billing.subscription.resumed
+          - billing.subscription.suspended
           - billing.subscription.trial_started
           - invitation.accepted
           - invitation.created
@@ -2857,6 +2861,10 @@ paths:
           * `billing.subscription.cancel_scheduled` - Cancellation scheduled
           * `billing.subscription.resumed` - Subscription resumed
           * `billing.subscription.canceled` - Subscription canceled
+          * `billing.subscription.past_due` - Payment overdue
+          * `billing.subscription.restricted` - Organization restricted
+          * `billing.subscription.suspended` - Organization suspended for non-payment
+          * `billing.subscription.reactivated` - Subscription reactivated
           * `billing.invoice.paid` - Invoice paid
           * `billing.invoice.refunded` - Invoice refunded
           * `billing.profile.updated` - Billing details updated
@@ -3229,7 +3237,8 @@ paths:
   /api/billing/invoices/:
     get:
       operationId: billing_invoices_list
-      description: The organization invoices, newest first. Owner and Admin.
+      description: The organization invoices, overdue first, then newest. Owner and
+        Admin.
       summary: List invoices
       parameters:
       - name: page
@@ -3278,13 +3287,8 @@ paths:
   /api/billing/profile/:
     get:
       operationId: billing_profile_retrieve
-      description: |-
-        Mixin for views to add user, member, and organization properties.
-
-        Requests made while the session's Organization is suspended are refused with
-        ``ORGANIZATION_SUSPENDED`` (and the context is dropped) before the permission
-        checks, except for the user-level actions listed in
-        ``organization_context_exempt_actions``.
+      description: Billing stays available to pay, also while the Organization is
+        delinquent.
       summary: Get billing details
       tags:
       - Billing
@@ -3300,13 +3304,8 @@ paths:
           description: ''
     put:
       operationId: billing_profile_update
-      description: |-
-        Mixin for views to add user, member, and organization properties.
-
-        Requests made while the session's Organization is suspended are refused with
-        ``ORGANIZATION_SUSPENDED`` (and the context is dropped) before the permission
-        checks, except for the user-level actions listed in
-        ``organization_context_exempt_actions``.
+      description: Billing stays available to pay, also while the Organization is
+        delinquent.
       summary: Save billing details
       tags:
       - Billing
@@ -3353,10 +3352,24 @@ paths:
   /api/billing/subscription/cancel/:
     post:
       operationId: billing_subscription_cancel_create
-      description: Schedules the cancellation for the end of the paid period.
+      description: 'Schedules the cancellation for the end of the paid period. With
+        an overdue payment it ends the subscription at once and cancels the open invoices.
+        Send `immediate` with what the person confirmed: the answer is 409 when it
+        no longer matches.'
       summary: Cancel the subscription
       tags:
       - Billing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CancelRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CancelRequestRequest'
       security:
       - jwtAuth: []
         jwtCookieAuth: []
@@ -3512,8 +3525,12 @@ paths:
           - billing.subscription.canceled
           - billing.subscription.change_canceled
           - billing.subscription.change_scheduled
+          - billing.subscription.past_due
           - billing.subscription.plan_changed
+          - billing.subscription.reactivated
+          - billing.subscription.restricted
           - billing.subscription.resumed
+          - billing.subscription.suspended
           - billing.subscription.trial_started
           - invitation.accepted
           - invitation.created
@@ -3626,6 +3643,10 @@ paths:
           * `billing.subscription.cancel_scheduled` - Cancellation scheduled
           * `billing.subscription.resumed` - Subscription resumed
           * `billing.subscription.canceled` - Subscription canceled
+          * `billing.subscription.past_due` - Payment overdue
+          * `billing.subscription.restricted` - Organization restricted
+          * `billing.subscription.suspended` - Organization suspended for non-payment
+          * `billing.subscription.reactivated` - Subscription reactivated
           * `billing.invoice.paid` - Invoice paid
           * `billing.invoice.refunded` - Invoice refunded
           * `billing.profile.updated` - Billing details updated
@@ -5897,6 +5918,10 @@ components:
       - billing.subscription.cancel_scheduled
       - billing.subscription.resumed
       - billing.subscription.canceled
+      - billing.subscription.past_due
+      - billing.subscription.restricted
+      - billing.subscription.suspended
+      - billing.subscription.reactivated
       - billing.invoice.paid
       - billing.invoice.refunded
       - billing.profile.updated
@@ -5969,6 +5994,10 @@ components:
         * `billing.subscription.cancel_scheduled` - Cancellation scheduled
         * `billing.subscription.resumed` - Subscription resumed
         * `billing.subscription.canceled` - Subscription canceled
+        * `billing.subscription.past_due` - Payment overdue
+        * `billing.subscription.restricted` - Organization restricted
+        * `billing.subscription.suspended` - Organization suspended for non-payment
+        * `billing.subscription.reactivated` - Subscription reactivated
         * `billing.invoice.paid` - Invoice paid
         * `billing.invoice.refunded` - Invoice refunded
         * `billing.profile.updated` - Billing details updated
@@ -6082,6 +6111,10 @@ components:
             * `billing.subscription.cancel_scheduled` - Cancellation scheduled
             * `billing.subscription.resumed` - Subscription resumed
             * `billing.subscription.canceled` - Subscription canceled
+            * `billing.subscription.past_due` - Payment overdue
+            * `billing.subscription.restricted` - Organization restricted
+            * `billing.subscription.suspended` - Organization suspended for non-payment
+            * `billing.subscription.reactivated` - Subscription reactivated
             * `billing.invoice.paid` - Invoice paid
             * `billing.invoice.refunded` - Invoice refunded
             * `billing.profile.updated` - Billing details updated
@@ -6318,6 +6351,12 @@ components:
           type: string
       required:
       - detail
+    CancelRequestRequest:
+      type: object
+      properties:
+        immediate:
+          type: boolean
+          nullable: true
     ChangePasswordRequest:
       type: object
       properties:
@@ -6478,6 +6517,68 @@ components:
       description: |-
         * `monthly` - Monthly
         * `annual` - Annual
+    Delinquency:
+      type: object
+      properties:
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/DelinquencyReasonEnum'
+          readOnly: true
+        overdue_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        overdue_invoices:
+          type: integer
+          readOnly: true
+        days_overdue:
+          type: integer
+          readOnly: true
+        next_status:
+          allOf:
+          - $ref: '#/components/schemas/DelinquencyStepEnum'
+          readOnly: true
+        next_status_on:
+          type: string
+          format: date
+          readOnly: true
+        pay_by:
+          type: string
+          format: date
+          readOnly: true
+        payment_url:
+          type: string
+          format: uri
+          readOnly: true
+          nullable: true
+      required:
+      - days_overdue
+      - next_status
+      - next_status_on
+      - overdue_amount
+      - overdue_invoices
+      - pay_by
+      - payment_url
+      - reason
+    DelinquencyReasonEnum:
+      enum:
+      - overdue
+      - dispute
+      type: string
+      description: |-
+        * `overdue` - Overdue payment
+        * `dispute` - Disputed payment
+    DelinquencyStepEnum:
+      enum:
+      - restricted
+      - suspended
+      - closed
+      type: string
+      description: |-
+        * `restricted` - Read-only
+        * `suspended` - Suspended
+        * `closed` - Closed
     EmailVerificationConfirmRequest:
       type: object
       properties:
@@ -8085,7 +8186,15 @@ components:
             * `suspended` - Suspended
         profile:
           $ref: '#/components/schemas/OrganizationProfileListRelated'
+        billing_suspended:
+          type: boolean
+          readOnly: true
+        can_enter:
+          type: boolean
+          readOnly: true
       required:
+      - billing_suspended
+      - can_enter
       - id
       - name
       - profile
@@ -9187,6 +9296,10 @@ components:
             * `billing.subscription.cancel_scheduled` - Cancellation scheduled
             * `billing.subscription.resumed` - Subscription resumed
             * `billing.subscription.canceled` - Subscription canceled
+            * `billing.subscription.past_due` - Payment overdue
+            * `billing.subscription.restricted` - Organization restricted
+            * `billing.subscription.suspended` - Organization suspended for non-payment
+            * `billing.subscription.reactivated` - Subscription reactivated
             * `billing.invoice.paid` - Invoice paid
             * `billing.invoice.refunded` - Invoice refunded
             * `billing.profile.updated` - Billing details updated
@@ -10008,10 +10121,16 @@ components:
           format: decimal
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
           readOnly: true
+        delinquency:
+          allOf:
+          - $ref: '#/components/schemas/Delinquency'
+          nullable: true
+          readOnly: true
       required:
       - cancel_at_period_end
       - current_period_end
       - cycle
+      - delinquency
       - is_complimentary
       - minimum_price
       - negotiated_price
@@ -10416,6 +10535,10 @@ components:
           allOf:
           - $ref: '#/components/schemas/MemberSession'
           nullable: true
+        read_only:
+          type: boolean
+          readOnly: true
+          default: false
         impersonation:
           allOf:
           - $ref: '#/components/schemas/SessionImpersonation'
@@ -10426,6 +10549,7 @@ components:
           nullable: true
       required:
       - organizations
+      - read_only
       - user
     SessionConfig:
       type: object
@@ -10510,7 +10634,13 @@ components:
         is_complimentary:
           type: boolean
           readOnly: true
+        delinquency:
+          allOf:
+          - $ref: '#/components/schemas/Delinquency'
+          readOnly: true
+          nullable: true
       required:
+      - delinquency
       - is_complimentary
       - plan
       - status
@@ -11073,11 +11203,17 @@ components:
         billing_profile_complete:
           type: boolean
           readOnly: true
+        delinquency:
+          allOf:
+          - $ref: '#/components/schemas/Delinquency'
+          readOnly: true
+          nullable: true
       required:
       - billing_profile_complete
       - cancel_at_period_end
       - current_period_end
       - cycle
+      - delinquency
       - is_complimentary
       - negotiated_price
       - next_charge

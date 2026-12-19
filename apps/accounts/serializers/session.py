@@ -4,6 +4,7 @@ from apps.accounts.models.member import Member
 from apps.accounts.serializers.organization import OrganizationListSerializer
 from apps.accounts.serializers.user import UserReadySerializer
 from apps.billing.choices import SubscriptionStatusChoices
+from apps.billing.delinquency_serializers import DelinquencySerializer
 
 
 class MemberPermissionsSerializer(serializers.ModelSerializer):
@@ -88,6 +89,7 @@ class SessionSubscriptionSerializer(serializers.Serializer):
     plan = SessionPlanSerializer(read_only=True)
     trial_ends_at = serializers.DateTimeField(read_only=True, allow_null=True)
     is_complimentary = serializers.BooleanField(read_only=True)
+    delinquency = DelinquencySerializer(read_only=True, allow_null=True)
 
 
 class SessionSerializer(serializers.Serializer):
@@ -95,6 +97,9 @@ class SessionSerializer(serializers.Serializer):
     organizations = OrganizationListSerializer(many=True, read_only=True)
     organization = OrganizationListSerializer(allow_null=True, default=None)
     member = MemberSessionSerializer(allow_null=True, default=None)
+    read_only = serializers.BooleanField(  # type: ignore[assignment]
+        read_only=True, default=False
+    )
     impersonation = SessionImpersonationSerializer(allow_null=True, default=None)
     subscription = SessionSubscriptionSerializer(allow_null=True, default=None)
 

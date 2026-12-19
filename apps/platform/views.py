@@ -570,7 +570,7 @@ class PlatformUserViewSet(PlatformActionsViewSet):
         )
         data = {
             'user': target,
-            'organizations': target.active_organizations.select_related('profile'),
+            'organizations': target.active_organizations.for_member_cards(target),
             'organization': None,
             'member': None,
             'impersonation': impersonation,

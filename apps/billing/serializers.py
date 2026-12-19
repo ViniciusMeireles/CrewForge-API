@@ -11,6 +11,7 @@ from apps.billing.choices import (
     SubscriptionStatusChoices,
     TaxIdKindChoices,
 )
+from apps.billing.delinquency_serializers import DelinquencySerializer
 from apps.billing.models.billing_profile import BillingProfile
 from apps.billing.models.invoice import Invoice
 from apps.billing.models.plan import Plan
@@ -120,6 +121,11 @@ class SubscriptionDetailSerializer(serializers.Serializer):
     scheduled_change = ScheduledChangeSerializer(allow_null=True, read_only=True)
     pending_change = PendingChangeSerializer(allow_null=True, read_only=True)
     billing_profile_complete = serializers.BooleanField(read_only=True)
+    delinquency = DelinquencySerializer(allow_null=True, read_only=True)
+
+
+class CancelRequestSerializer(serializers.Serializer):
+    immediate = serializers.BooleanField(required=False, allow_null=True, default=None)
 
 
 class ChangeRequestSerializer(serializers.Serializer):

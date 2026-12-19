@@ -10,6 +10,31 @@ class SubscriptionStatusChoices(models.TextChoices):
     SUSPENDED = 'suspended', _('Suspended')
 
 
+DELINQUENT_STATUSES = (
+    SubscriptionStatusChoices.PAST_DUE,
+    SubscriptionStatusChoices.RESTRICTED,
+    SubscriptionStatusChoices.SUSPENDED,
+)
+
+
+class DelinquencyReasonChoices(models.TextChoices):
+    OVERDUE = 'overdue', _('Overdue payment')
+    DISPUTE = 'dispute', _('Disputed payment')
+
+
+class DelinquencyStepChoices(models.TextChoices):
+    RESTRICTED = 'restricted', _('Read-only')
+    SUSPENDED = 'suspended', _('Suspended')
+    CLOSED = 'closed', _('Closed')
+
+
+class ClosureReasonChoices(models.TextChoices):
+    PERIOD_END = 'period_end', _('Period end')
+    OWNER_IMMEDIATE = 'owner_immediate', _('Canceled by the owner')
+    NONPAYMENT = 'nonpayment', _('Non-payment')
+    ORGANIZATION_DELETED = 'organization_deleted', _('Organization deleted')
+
+
 class BillingCycleChoices(models.TextChoices):
     MONTHLY = 'monthly', _('Monthly')
     ANNUAL = 'annual', _('Annual')

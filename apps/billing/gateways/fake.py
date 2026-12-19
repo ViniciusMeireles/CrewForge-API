@@ -137,9 +137,11 @@ class FakeGateway:
         state = self._call('delete_subscription', subscription_id)
         state.subscriptions.pop(subscription_id, None)
         for payment_id, payment in list(state.payments.items()):
-            if payment.subscription_id == subscription_id and payment.status in (
-                InvoiceStatusChoices.PENDING,
-                InvoiceStatusChoices.OVERDUE,
+            if (
+                payment.subscription_id == subscription_id
+                and not payment.disputed
+                and payment.status
+                in (InvoiceStatusChoices.PENDING, InvoiceStatusChoices.OVERDUE)
             ):
                 state.payments[payment_id] = replace(
                     payment, status=InvoiceStatusChoices.CANCELED
@@ -189,7 +191,18 @@ class FakeGateway:
         paid_at = (
             timezone.now() if status == InvoiceStatusChoices.PAID else payment.paid_at
         )
-        STATE.payments[payment_id] = replace(payment, status=status, paid_at=paid_at)
+        STATE.payments[payment_id] = replace(
+            payment, status=status, paid_at=paid_at, disputed=False
+        )
+        return STATE.payments[payment_id]
+
+    def dispute(self, payment_id: str) -> GatewayPayment:
+        STATE.payments[payment_id] = replace(
+            STATE.payments[payment_id],
+            status=InvoiceStatusChoices.OVERDUE,
+            paid_at=None,
+            disputed=True,
+        )
         return STATE.payments[payment_id]
 
     def add_recurring(self, subscription_id: str, due_date: date) -> GatewayPayment:

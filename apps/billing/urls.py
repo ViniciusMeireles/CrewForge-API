@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.urls import path
 
 from apps.billing.views import (
@@ -51,3 +52,34 @@ urlpatterns = [
         name='webhook-asaas',
     ),
 ]
+
+if settings.ENVIRONMENT in ['local_development', 'test']:
+    from apps.billing.emails import (
+        ClosureWarningEmail,
+        InvoiceOverdueEmail,
+        OrganizationBillingSuspendedEmail,
+        OrganizationRestrictedEmail,
+    )
+
+    urlpatterns += [
+        path(
+            'email-preview/billing/invoice-overdue/',
+            InvoiceOverdueEmail.as_view(),
+            name='invoice_overdue_email_preview',
+        ),
+        path(
+            'email-preview/billing/restricted/',
+            OrganizationRestrictedEmail.as_view(),
+            name='organization_restricted_email_preview',
+        ),
+        path(
+            'email-preview/billing/suspended/',
+            OrganizationBillingSuspendedEmail.as_view(),
+            name='organization_billing_suspended_email_preview',
+        ),
+        path(
+            'email-preview/billing/closure-warning/',
+            ClosureWarningEmail.as_view(),
+            name='closure_warning_email_preview',
+        ),
+    ]

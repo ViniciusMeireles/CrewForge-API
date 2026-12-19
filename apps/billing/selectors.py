@@ -1,9 +1,11 @@
-from django.db.models import Sum
+from django.db.models import Case, IntegerField, QuerySet, Sum, Value, When
 
 from apps.accounts.models.files import StoredFile
 from apps.accounts.models.invitation import Invitation
 from apps.accounts.models.member import Member
 from apps.accounts.models.organization import Organization
+from apps.billing import delinquency, enforcement
+from apps.billing.choices import InvoiceStatusChoices
 from apps.billing.entitlements import (
     MAX_MEMBERS,
     MAX_TEAMS,
@@ -11,6 +13,7 @@ from apps.billing.entitlements import (
     storage_bytes,
     value,
 )
+from apps.billing.models.invoice import Invoice
 from apps.billing.models.subscription import Subscription
 from apps.teams.models.team import Team
 
@@ -52,13 +55,43 @@ def usage(organization: Organization) -> dict[str, dict[str, int | None]]:
     }
 
 
-def session_subscription(member: Member | None) -> Subscription | None:
+def session_subscription(member: Member | None) -> dict | None:
     if member is None or not member.has_billing_access:
         return None
     try:
-        return member.organization.subscription
+        subscription = member.organization.subscription
     except Subscription.DoesNotExist:
         return None
+    return {
+        'status': enforcement.enforced_status(subscription),
+        'plan': subscription.plan,
+        'trial_ends_at': subscription.trial_ends_at,
+        'is_complimentary': subscription.is_complimentary,
+        'delinquency': delinquency.delinquency_detail(
+            subscription, can_manage=member.has_billing_manage_access
+        ),
+    }
+
+
+def is_read_only(member: Member | None) -> bool:
+    return member is not None and (
+        enforcement.organization_status(member.organization) == enforcement.RESTRICTED
+    )
+
+
+def invoices_for_organization(organization: Organization) -> QuerySet[Invoice]:
+    """The overdue Invoices first, then the newest."""
+    return (
+        Invoice.objects.filter(subscription__organization=organization)
+        .annotate(
+            overdue_first=Case(
+                When(status=InvoiceStatusChoices.OVERDUE, then=Value(0)),
+                default=Value(1),
+                output_field=IntegerField(),
+            )
+        )
+        .order_by('overdue_first', '-issued_at', '-id')
+    )
 
 
 def _plan_summary(plan) -> dict:
@@ -76,7 +109,6 @@ def next_charge(subscription: Subscription) -> dict | None:
 
 def subscription_detail(subscription: Subscription, *, can_manage: bool) -> dict:
     from apps.billing.models.billing_profile import BillingProfile
-    from apps.billing.models.invoice import Invoice
 
     organization = subscription.organization
     scheduled_change = None
@@ -106,7 +138,7 @@ def subscription_detail(subscription: Subscription, *, can_manage: bool) -> dict
     profile = BillingProfile.objects.filter(organization=organization).first()
     return {
         'plan': subscription.plan,
-        'status': subscription.status,
+        'status': enforcement.enforced_status(subscription),
         'cycle': subscription.cycle,
         'trial_ends_at': subscription.trial_ends_at,
         'is_complimentary': subscription.is_complimentary,
@@ -118,4 +150,7 @@ def subscription_detail(subscription: Subscription, *, can_manage: bool) -> dict
         'scheduled_change': scheduled_change,
         'pending_change': pending_change,
         'billing_profile_complete': bool(profile and profile.is_complete),
+        'delinquency': delinquency.delinquency_detail(
+            subscription, can_manage=can_manage
+        ),
     }

@@ -42,10 +42,11 @@ STATUSES = {
     'REFUNDED': InvoiceStatusChoices.REFUNDED,
     'REFUND_REQUESTED': InvoiceStatusChoices.REFUNDED,
     'REFUND_IN_PROGRESS': InvoiceStatusChoices.REFUNDED,
-    'CHARGEBACK_REQUESTED': InvoiceStatusChoices.REFUNDED,
-    'CHARGEBACK_DISPUTE': InvoiceStatusChoices.REFUNDED,
-    'AWAITING_CHARGEBACK_REVERSAL': InvoiceStatusChoices.REFUNDED,
+    'CHARGEBACK_REQUESTED': InvoiceStatusChoices.OVERDUE,
+    'CHARGEBACK_DISPUTE': InvoiceStatusChoices.OVERDUE,
+    'AWAITING_CHARGEBACK_REVERSAL': InvoiceStatusChoices.PAID,
 }
+DISPUTED_STATUSES = frozenset({'CHARGEBACK_REQUESTED', 'CHARGEBACK_DISPUTE'})
 
 
 def _status(payment: dict) -> str:
@@ -90,6 +91,7 @@ def _payment(data: dict) -> GatewayPayment:
         invoice_url=str(data.get('invoiceUrl') or ''),
         subscription_id=str(data.get('subscription') or ''),
         external_reference=str(data.get('externalReference') or ''),
+        disputed=data.get('status') in DISPUTED_STATUSES,
     )
 
 

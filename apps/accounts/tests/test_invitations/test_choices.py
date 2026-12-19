@@ -8,7 +8,7 @@ from apps.accounts.choices import (
 
 class InvitationErrorMessagesTestCase(TestCase):
     def test_values_count(self):
-        self.assertEqual(len(InvitationErrorMessages), 7)
+        self.assertEqual(len(InvitationErrorMessages), 8)
 
     def test_invitation_expired(self):
         self.assertEqual(

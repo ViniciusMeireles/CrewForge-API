@@ -774,6 +774,8 @@ request in the API logs.
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | `null` — the `Content-Type` is not accepted by the endpoint |
 | `ACCOUNT_BLOCKED` | 401 | `null` — correct password (or refresh / access token) of a blocked account; message "Your account is blocked. Contact support." |
 | `ORGANIZATION_SUSPENDED` | 403 | `null` — the session's Organization is suspended; the API has already dropped it from the session (go back to the Organization selection) |
+| `BILLING_RESTRICTED` | 403 | `null` — a write while the Organization is read-only for an overdue payment; the context stays ([19.5](#195-delinquency)) |
+| `BILLING_SUSPENDED` | 403 | `null` — the Organization is suspended for non-payment; the Owner keeps the context and reaches only billing, the others lose it ([19.5](#195-delinquency)) |
 | `INVALID_STATE` | 409 | `null` — the action does not apply to the current state (already suspended, not blocked, own account…); `message` is user-facing |
 | `READ_ONLY_IMPERSONATION` | 403 | `null` — a write while viewing as another user; message "Read-only while viewing as another user" |
 | `PLAN_LIMIT_REACHED` | 403 | `{"limit": "max_members" \| "max_teams" \| "storage_bytes", "current": n, "max": n}` — the creation exceeds the Plan ([19.3](#193-limits)) |
@@ -808,7 +810,7 @@ For `VALIDATION_ERROR`, `details` contains field-level errors:
 | 204 | No Content | DELETE |
 | 400 | Bad Request | Validation errors |
 | 401 | Unauthorized | Missing/expired JWT |
-| 403 | Forbidden | Insufficient role; suspended Organization (`ORGANIZATION_SUSPENDED`); Plan limit or feature (`PLAN_LIMIT_REACHED`, `PLAN_FEATURE_UNAVAILABLE`) |
+| 403 | Forbidden | Insufficient role; suspended Organization (`ORGANIZATION_SUSPENDED`); overdue payment (`BILLING_RESTRICTED`, `BILLING_SUSPENDED`); Plan limit or feature (`PLAN_LIMIT_REACHED`, `PLAN_FEATURE_UNAVAILABLE`) |
 | 404 | Not Found | Cross-org access or nonexistent resource |
 | 409 | Conflict | `INVALID_STATE` (platform actions, invitation of a suspended Organization) |
 | 429 | Too Many Requests | Invitation email cooldown |
@@ -1383,7 +1385,7 @@ Reads are for platform staff, writes for platform admins; no Organization contex
 | `POST /api/platform/plans/` | `code`, `name`, `description`, `monthly_price`, `annual_price`, `trial_days`, `is_public`, `is_default`, `entitlements` | `201` the Plan; `400` field errors |
 | `GET`, `PUT /api/platform/plans/{id}/` | as above without `code` (it never changes) | the Plan; omitted Entitlements keep their value |
 | `POST /api/platform/plans/{id}/deactivate/` · `/reactivate/` | — | the Plan; `409` for the default, the free or an already inactive / active Plan |
-| `GET /api/platform/organizations/{id}/subscription/` | — | `plan, status, is_complimentary, trial_ends_at, cycle, current_period_end, cancel_at_period_end, next_charge, plan_price, negotiated_price, negotiated_reason, minimum_price`; `404` without a Subscription |
+| `GET /api/platform/organizations/{id}/subscription/` | — | `plan, status, is_complimentary, trial_ends_at, cycle, current_period_end, cancel_at_period_end, next_charge, plan_price, negotiated_price, negotiated_reason, minimum_price, delinquency` (`payment_url` always `null`); `404` without a Subscription |
 | `GET /api/platform/organizations/{id}/subscription/invoices/` | — | paginated Invoices, without `payment_url` |
 | `POST /api/platform/organizations/{id}/subscription/negotiated-price/` | `price`, `reason` | the Subscription above; `400` below `minimum_price`; `409` without a paid cycle or with a scheduled change or cancellation; `502 GATEWAY_UNAVAILABLE` |
 | `POST /api/platform/organizations/{id}/subscription/negotiated-price/remove/` | `reason` | the Subscription above; `409` when there is no negotiated price |
@@ -1421,13 +1423,13 @@ with a masked tax id.
 |---|---|---|---|
 | `GET /api/billing/subscription/` | OWNER, ADMIN | — | Increment 1 fields plus `current_period_end`, `next_charge {amount, date}` (`null` without a cycle or with a cancellation scheduled), `cancel_at_period_end`, `scheduled_change {plan{code, name}, cycle, effective_at}`, `pending_change {plan, cycle, amount, invoice, payment_url}` (`payment_url` `null` for ADMIN), `billing_profile_complete`, `negotiated_price` (`null` when there is none) |
 | `GET /api/billing/subscription/preview/?plan=<code>&cycle=<monthly\|annual>` | OWNER | — | `{kind: new\|upgrade\|downgrade, charged_now, recurring_amount, recurring_from, effective_at, requires_billing_profile, negotiated_price_ends}` (`negotiated_price_ends {amount, date}`, or `null` without a negotiated price); `400` for the current Plan and cycle, the free Plan (use cancel), an unpriced cycle or a non-public Plan |
-| `POST /api/billing/subscription/change/` | OWNER | `{plan: <code>, cycle}` | `{subscription, payment_url}`; `400 BILLING_PROFILE_REQUIRED`, `409 INVALID_STATE` while a change waits for payment, `502 GATEWAY_UNAVAILABLE` |
-| `POST /api/billing/subscription/cancel/` | OWNER | — | `SubscriptionDetail`; `400` without a paid cycle or when already scheduled |
+| `POST /api/billing/subscription/change/` | OWNER | `{plan: <code>, cycle}` | `{subscription, payment_url}`; `400 BILLING_PROFILE_REQUIRED`, `409 INVALID_STATE` while a change waits for payment or while delinquent, `502 GATEWAY_UNAVAILABLE` |
+| `POST /api/billing/subscription/cancel/` | OWNER | `{immediate?: boolean}` | `SubscriptionDetail`; schedules the cancellation, or ends the Subscription at once while it is delinquent ([19.5](#195-delinquency)); `400` without a paid cycle or when already scheduled; `409 INVALID_STATE` when `immediate` no longer matches or an invoice was just paid |
 | `POST /api/billing/subscription/resume/` | OWNER | — | `SubscriptionDetail`; undoes a scheduled cancellation or downgrade; `400` when nothing is scheduled |
 | `POST /api/billing/subscription/discard-change/` | OWNER | — | `SubscriptionDetail`; cancels the change waiting for payment; `400` when none |
 | `GET /api/billing/profile/` | OWNER, ADMIN | — | `{legal_name, tax_id (OWNER only, else null), tax_id_masked, tax_id_kind, email, postal_code, street, number, complement, district, city, state, updated_at}`; `404 NOT_FOUND` before the first save |
 | `PUT /api/billing/profile/` | OWNER | same fields (`tax_id` and `postal_code` with or without punctuation) | the profile; `400` field errors ("Enter a valid CPF or CNPJ.", "Enter a valid email address.", "Enter an 8-digit postal code.") |
-| `GET /api/billing/invoices/` | OWNER, ADMIN | `page` | paginated `{id, kind, description, amount, issued_at, due_date, paid_at, status, payment_url}` newest first (10 per page); `payment_url` `null` for ADMIN |
+| `GET /api/billing/invoices/` | OWNER, ADMIN | `page` | paginated `{id, kind, description, amount, issued_at, due_date, paid_at, status, payment_url}` overdue first, then newest (10 per page); `payment_url` `null` for ADMIN and for a disputed Invoice |
 
 Flow of a change:
 
@@ -1444,6 +1446,37 @@ and an hourly reconciliation repairs lost ones.
 
 The webhook `POST /api/billing/webhooks/asaas/` is for Asaas only (header `asaas-access-token`); it is not part of
 the schema.
+
+### 19.5. Delinquency
+
+Increment 3 ([ADR-015](../../docs/adr/015-billing-state-in-organization-context.md)), behind `BILLING_DELINQUENCY_ENABLED`
+(off: none of this happens). Days count from the due date of the oldest unpaid Invoice, in the Brazilian calendar:
+
+| Day | `status` | Effect |
+|---|---|---|
+| 1 | `past_due` | None, only notices |
+| 8, or a disputed payment at once | `restricted` | Reads work; every write answers `403 BILLING_RESTRICTED`, except `/api/billing/` and the actions without Organization context |
+| 22 | `suspended` | Only the Owner can enter, and only `/api/billing/` and the session answer; the rest is `403 BILLING_SUSPENDED` |
+| 60 | `active` on the free Plan | The Subscription is closed and its open Invoices are canceled; the Owner is warned 7 days before |
+
+Paying every overdue Invoice brings `active` back as soon as the gateway confirms it.
+
+- `GET /api/accounts/session/` gains `read_only` (every Role, `true` while `restricted`, without saying why) and
+  `subscription.delinquency` (OWNER and ADMIN; also in `GET /api/billing/subscription/`), `null` unless delinquent:
+  `{reason: overdue|dispute, overdue_amount, overdue_invoices, days_overdue, next_status: restricted|suspended|closed,
+  next_status_on, pay_by, payment_url}`. `payment_url` is only for the Owner and only with exactly one payable Invoice;
+  otherwise send them to the Invoices.
+- Each Organization of the session and of the Organization list gains `billing_suspended` and `can_enter`. `can_enter` is
+  `false` for a platform suspension and, for everyone but the Owner, for a billing one.
+- **Suspended while inside:** a Member who is not the Owner gets `BILLING_SUSPENDED` once and the context is dropped. The
+  Owner keeps it, and `member.access` is `false` for everything but `billing` and `billing_manage`.
+- **Cancel now:** send `immediate` with what the Owner confirmed (`true` in the "cancel now" dialog). A `409` means the
+  status changed meanwhile: reload the Subscription and ask again.
+- The Plan and cycle can't change while delinquent: `preview` and `change` answer `409`.
+- Invitations of a `restricted` or `suspended` Organization can't be accepted, sign-up included (`409 INVALID_STATE` "This
+  organization isn't accepting new members right now."); declining works.
+- Deleting an Organization with a paid Subscription cancels its charges first; when the gateway is down it answers
+  `502 GATEWAY_UNAVAILABLE` and nothing is deleted.
 
 ---
 

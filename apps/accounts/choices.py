@@ -213,6 +213,10 @@ class InvitationErrorMessages(models.TextChoices):
         'organization_suspended',
         _("This organization is suspended, so the invitation can't be accepted."),
     )
+    ORGANIZATION_READ_ONLY = (
+        'organization_read_only',
+        _("This organization isn't accepting new members right now."),
+    )
 
 
 class OrganizationErrorMessages(models.TextChoices):
