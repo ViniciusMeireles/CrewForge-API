@@ -201,6 +201,15 @@ class PlanCreateTestCase(PlansTestCase):
                 }
             },
         )
+        for key, maximum in (
+            ('audit_retention_days', 36500),
+            ('max_members', 2147483647),
+        ):
+            with self.subTest(key=key):
+                errors = self.errors(self.create(entitlements={key: maximum + 1}))
+                self.assertEqual(
+                    errors, {'entitlements': {key: [f'Enter {maximum} or less.']}}
+                )
         self.errors(self.create(entitlements=[]))
         self.assertFalse(Plan.objects.filter(code='team').exists())
 
@@ -340,6 +349,16 @@ class PlanActivationTestCase(PlansTestCase):
 
 
 class PlanAuditScopeTestCase(PlansTestCase):
+    def test_session_organization_never_owns_a_plan_event(self):
+        self.authenticate_staff('admin')
+        session = self.client.session
+        session['organization_id'] = OrganizationFactory().pk
+        session.save()
+        self.create()
+        event = AuditEvent.objects.get(action=AuditActionChoices.PLATFORM_PLAN_CREATED)
+        self.assertIsNone(event.organization_id)
+        self.assertEqual(event.organization_name, '')
+
     def test_plan_events_are_outside_the_account_scope(self):
         self.authenticate_staff('admin')
         self.create()

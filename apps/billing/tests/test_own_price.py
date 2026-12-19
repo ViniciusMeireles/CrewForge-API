@@ -174,6 +174,41 @@ class OwnPriceTestCase(FakeGatewayMixin, TestCase):
         self.assertEqual(subscription.period_price, Decimal('80.00'))
         self.assertEqual(subscription.price, Decimal('100.00'))
 
+    def test_period_paid_before_the_negotiated_price_keeps_what_was_paid(self):
+        subscription = self.paid()
+        payment = self.fake_gateway.add_recurring(
+            subscription.gateway_subscription_id, subscription.paid_period_end().date()
+        )
+        self.fake_gateway.set_status(payment.id, 'paid')
+        payments.sync_invoice(payment.id)
+        self.assertEqual(self.refreshed().period_price, Decimal('100.00'))
+        self.negotiate('50.00')
+        payments.apply_period_end(
+            subscription.pk, subscription.paid_period_end() + timedelta(minutes=1)
+        )
+        subscription = self.refreshed()
+        self.assertEqual(subscription.period_price, Decimal('100.00'))
+        self.assertEqual(subscription.recurring_price, Decimal('50.00'))
+
+    def test_late_payment_sets_the_period_price(self):
+        subscription = self.paid()
+        payment = self.fake_gateway.add_recurring(
+            subscription.gateway_subscription_id, subscription.paid_period_end().date()
+        )
+        payments.sync_invoice(payment.id)
+        payments.apply_period_end(
+            subscription.pk, subscription.paid_period_end() + timedelta(minutes=1)
+        )
+        self.negotiate('50.00')
+        self.fake_gateway.update_subscription(
+            subscription.gateway_subscription_id,
+            value=Decimal('50.00'),
+            cycle='monthly',
+        )
+        self.fake_gateway.set_status(payment.id, 'paid')
+        payments.sync_invoice(payment.id)
+        self.assertEqual(self.refreshed().period_price, Decimal('50.00'))
+
     def test_cancellation_clears_every_price(self):
         subscription = self.paid()
         self.negotiate()

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CrewForge API\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 21:47+0000\n"
+"POT-Creation-Date: 2026-12-19 21:51+0000\n"
 "PO-Revision-Date: 2026-10-08 22:30+0000\n"
 "Last-Translator: CrewForge Dev <dev@crewforge.local>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -1978,19 +1978,24 @@ msgstr ""
 "{organization} passou para o plano Free. Seus dados são mantidos. Você pode "
 "escolher um plano pago novamente a qualquer momento."
 
-#: apps/billing/entitlements.py:63
+#: apps/billing/entitlements.py:67
 msgid "Unknown entitlement."
 msgstr "Benefício desconhecido."
 
-#: apps/billing/entitlements.py:66
+#: apps/billing/entitlements.py:70
 msgid "Enter true or false."
 msgstr "Informe verdadeiro ou falso."
 
-#: apps/billing/entitlements.py:68 apps/platform/serializers.py:451
+#: apps/billing/entitlements.py:72 apps/platform/serializers.py:451
 msgid "Enter a whole number, zero or more."
 msgstr "Informe um número inteiro, zero ou maior."
 
-#: apps/billing/entitlements.py:78 apps/platform/serializers.py:414
+#: apps/billing/entitlements.py:75
+#, python-brace-format
+msgid "Enter {max} or less."
+msgstr "Informe {max} ou menos."
+
+#: apps/billing/entitlements.py:84 apps/platform/serializers.py:414
 msgid "Entitlements must be an object."
 msgstr "Os benefícios devem ser um objeto."
 
@@ -2968,7 +2973,7 @@ msgid "The organization is already on this plan."
 msgstr "A organização já está neste plano."
 
 #: apps/platform/serializers.py:375
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Enter {min} or more."
 msgstr "Informe {min} ou mais."
 

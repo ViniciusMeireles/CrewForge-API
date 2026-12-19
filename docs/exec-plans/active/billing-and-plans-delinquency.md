@@ -39,10 +39,10 @@ switched off.
 
 ### Phase 1: Prices and platform (PR 1)
 
-- [ ] Own price: fields, backfill, constraints, services, `next_charge`, proration
-- [ ] Platform Plans endpoints and their audit events
-- [ ] Platform Subscription, Invoices and negotiated price
-- [ ] Overview metrics and `billing_status` filter
+- [x] Own price: fields, backfill, constraints, services, `next_charge`, proration
+- [x] Platform Plans endpoints and their audit events
+- [x] Platform Subscription, Invoices and negotiated price
+- [x] Overview metrics and `billing_status` filter
 
 ### Phase 2: Delinquency (PR 2, `BILLING_DELINQUENCY_ENABLED=false`)
 
@@ -68,6 +68,7 @@ switched off.
 | Date | Update |
 |------|--------|
 | 2026-12-19 | Plan created |
+| 2026-12-19 | Phase 1 built and reviewed (PR 1) |
 
 ---
 

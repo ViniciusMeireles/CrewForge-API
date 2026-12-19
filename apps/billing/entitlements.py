@@ -35,6 +35,9 @@ STORAGE_MB = 'storage_mb'
 AUDIT = 'audit'
 AUDIT_RETENTION_DAYS = 'audit_retention_days'
 
+MAX_LIMIT = 2_147_483_647
+MAXIMUMS = {AUDIT_RETENTION_DAYS: 36_500}
+
 CATALOG: dict[str, Entitlement] = {
     entry.key: entry
     for entry in (
@@ -58,6 +61,7 @@ def _valid_value(entry: Entitlement, value: Any) -> bool:
 def entitlement_errors(values: dict) -> dict:
     errors = {}
     for key, value in values.items():
+        message: Any
         entry = CATALOG.get(key)
         if entry is None:
             message = _('Unknown entitlement.')
@@ -67,6 +71,8 @@ def entitlement_errors(values: dict) -> dict:
                 if entry.kind == Kind.FLAG
                 else _('Enter a whole number, zero or more.')
             )
+        elif value is not None and value > MAXIMUMS.get(key, MAX_LIMIT):
+            message = _('Enter {max} or less.').format(max=MAXIMUMS.get(key, MAX_LIMIT))
         else:
             continue
         errors[key] = message

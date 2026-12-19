@@ -805,6 +805,17 @@ def _activate(subscription: Subscription, invoice: Invoice) -> None:
     )
 
 
+def _is_current_period_charge(subscription: Subscription, invoice: Invoice) -> bool:
+    return (
+        subscription.is_paid
+        and subscription.current_period_start is not None
+        and invoice.kind == InvoiceKindChoices.RECURRING
+        and invoice.plan_id == subscription.plan_id
+        and invoice.cycle == subscription.cycle
+        and invoice.due_date == subscription.current_period_start.date()
+    )
+
+
 @transaction.atomic
 def sync_invoice(payment_id: str) -> Invoice | None:
     gateway = get_gateway()
@@ -827,6 +838,9 @@ def sync_invoice(payment_id: str) -> Invoice | None:
             and payment.subscription_id == subscription.gateway_subscription_id
         ):
             _activate(subscription, invoice)
+        elif _is_current_period_charge(subscription, invoice):
+            subscription.period_price = invoice.amount
+            subscription.save(update_fields=['period_price', 'updated_at'])
         _record(
             AuditActionChoices.BILLING_INVOICE_PAID,
             subscription,
@@ -879,6 +893,22 @@ def end_trial(subscription_id: int, now: datetime | None = None) -> bool:
         metadata={'reason': 'trial_ended'},
     )
     return True
+
+
+def _paid_for_period(subscription: Subscription, day: date) -> Decimal:
+    paid = (
+        Invoice.objects.filter(
+            subscription=subscription,
+            kind=InvoiceKindChoices.RECURRING,
+            status=InvoiceStatusChoices.PAID,
+            plan_id=subscription.plan_id,
+            cycle=subscription.cycle,
+            due_date=day,
+        )
+        .values_list('amount', flat=True)
+        .first()
+    )
+    return subscription.recurring_price if paid is None else paid
 
 
 @transaction.atomic
@@ -941,7 +971,7 @@ def apply_period_end(subscription_id: int, now: datetime | None = None) -> bool:
         period_start, period_end = period_end, pricing.period_end(period_end, cycle)
     subscription.current_period_start = period_start
     subscription.current_period_end = period_end
-    subscription.period_price = subscription.recurring_price
+    subscription.period_price = _paid_for_period(subscription, period_start.date())
     subscription.save()
     return True
 

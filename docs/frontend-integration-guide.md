@@ -1389,7 +1389,7 @@ Reads are for platform staff, writes for platform admins; no Organization contex
 | `POST /api/platform/organizations/{id}/subscription/negotiated-price/remove/` | `reason` | the Subscription above; `409` when there is no negotiated price |
 
 - `entitlements` uses the catalog units (`storage_mb`, not bytes); `null` means unlimited. Errors come per key:
-  `details.entitlements.max_members`.
+  `details.entitlements.max_members`. `audit_retention_days` goes up to 36500.
 - A Plan needs at least one price, each at least `minimum_price`; the free Plan stays at zero. Setting `is_default` takes
   it from the previous default Plan; to unset it, choose another default.
 - A Subscription keeps the price it was sold at (`plan_price`), even when the Plan's price changes later.
