@@ -6,12 +6,18 @@ from decimal import Decimal
 from django.conf import settings
 from django.utils import timezone
 
-from apps.billing.choices import GatewayChoices, InvoiceStatusChoices
+from apps.billing.choices import (
+    GatewayChoices,
+    InvoiceStatusChoices,
+    NfseStatusChoices,
+)
 from apps.billing.gateways.base import (
     CustomerData,
     GatewayError,
+    GatewayNfse,
     GatewayPayment,
     GatewayWebhook,
+    preferred_nfse,
 )
 
 
@@ -24,6 +30,7 @@ class FakeState:
         self.customers: dict[str, CustomerData] = {}
         self.subscriptions: dict[str, dict] = {}
         self.payments: dict[str, GatewayPayment] = {}
+        self.nfses: dict[str, GatewayNfse] = {}
         self.calls: list[tuple[str, tuple]] = []
         self.fail_next = False
 
@@ -176,14 +183,32 @@ class FakeGateway:
         state = self._call('get_payment', payment_id)
         return state.payments.get(payment_id)
 
+    def find_nfse(self, payment_id: str) -> GatewayNfse | None:
+        state = self._call('find_nfse', payment_id)
+        return preferred_nfse(
+            [nfse for nfse in state.nfses.values() if nfse.payment_id == payment_id]
+        )
+
+    def create_nfse(
+        self, *, payment_id, value, effective_date, observations, external_reference
+    ) -> GatewayNfse:
+        self._call('create_nfse', payment_id, value, effective_date)
+        return self.add_nfse(payment_id)
+
+    def get_nfse(self, nfse_id: str) -> GatewayNfse | None:
+        state = self._call('get_nfse', nfse_id)
+        return state.nfses.get(nfse_id)
+
     def parse_webhook(self, body: dict) -> GatewayWebhook | None:
         if not body.get('id') or not body.get('event'):
             return None
         payment = body.get('payment')
+        nfse = body.get('invoice')
         return GatewayWebhook(
             event_id=str(body['id']),
             event_type=str(body['event']),
             payment_id=str(payment.get('id', '')) if isinstance(payment, dict) else '',
+            nfse_id=str(nfse.get('id', '')) if isinstance(nfse, dict) else '',
         )
 
     def set_status(self, payment_id: str, status: str) -> GatewayPayment:
@@ -204,6 +229,26 @@ class FakeGateway:
             disputed=True,
         )
         return STATE.payments[payment_id]
+
+    def add_nfse(self, payment_id: str) -> GatewayNfse:
+        nfse = GatewayNfse(
+            id=STATE.next_id('inv'),
+            payment_id=payment_id,
+            status=NfseStatusChoices.PROCESSING,
+        )
+        STATE.nfses[nfse.id] = nfse
+        return nfse
+
+    def set_nfse_status(
+        self, nfse_id: str, status: str, *, error: str = ''
+    ) -> GatewayNfse:
+        nfse = replace(STATE.nfses[nfse_id], status=status, error=error)
+        if status == NfseStatusChoices.AUTHORIZED:
+            nfse = replace(
+                nfse, number='123', url=f'https://sandbox.asaas.com/nfse/{nfse_id}.pdf'
+            )
+        STATE.nfses[nfse_id] = nfse
+        return nfse
 
     def add_recurring(self, subscription_id: str, due_date: date) -> GatewayPayment:
         entry = STATE.subscriptions[subscription_id]

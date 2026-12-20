@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CrewForge API\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 22:42+0000\n"
+"POT-Creation-Date: 2026-12-20 14:03+0000\n"
 "PO-Revision-Date: 2026-10-08 22:30+0000\n"
 "Last-Translator: CrewForge Dev <dev@crewforge.local>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -321,8 +321,8 @@ msgid ""
 "{system} transferred the ownership of {organization} to {new_owner}. You "
 "remain a member as an admin."
 msgstr ""
-"A {system} transferiu a propriedade de {organization} para {new_owner}. Você "
-"continua como membro, com a função de admin."
+"A {system} transferiu a propriedade de {organization} para {new_owner}. Você"
+" continua como membro, com a função de admin."
 
 #: apps/accounts/exceptions.py:9
 msgid "Your account is blocked. Contact support."
@@ -347,7 +347,8 @@ msgstr ""
 #: apps/accounts/filters/organization_image.py:12
 #: apps/accounts/models/files.py:103 apps/accounts/models/invitation.py:66
 #: apps/accounts/models/member.py:33 apps/accounts/models/organization.py:67
-#: apps/accounts/models/organization.py:104 apps/audit/models/audit_event.py:23
+#: apps/accounts/models/organization.py:104
+#: apps/audit/models/audit_event.py:23
 #: apps/billing/models/billing_profile.py:26
 #: apps/billing/models/subscription.py:23 apps/platform/filters.py:144
 #: apps/platform/filters.py:152 apps/teams/models/team.py:25
@@ -448,7 +449,7 @@ msgid "Email of the user to invite"
 msgstr "E-mail do usuário a convidar"
 
 #: apps/accounts/models/invitation.py:34
-#: apps/accounts/models/organization.py:38 apps/billing/models/invoice.py:50
+#: apps/accounts/models/organization.py:38 apps/billing/models/invoice.py:51
 #: apps/billing/models/subscription.py:35
 msgid "Status"
 msgstr "Status"
@@ -873,8 +874,8 @@ msgid ""
 "header (browsers) the tokens are set as HttpOnly cookies and omitted from "
 "the body, and a CSRF token is required."
 msgstr ""
-"Obtém um par de tokens de acesso/refresh. Com o cabeçalho `X-Auth-Transport: "
-"cookie` (navegadores), os tokens são definidos como cookies HttpOnly e "
+"Obtém um par de tokens de acesso/refresh. Com o cabeçalho `X-Auth-Transport:"
+" cookie` (navegadores), os tokens são definidos como cookies HttpOnly e "
 "omitidos do corpo, e um token CSRF é obrigatório."
 
 #: apps/accounts/views/auth.py:127
@@ -907,7 +908,8 @@ msgstr "Solicitar redefinição de senha"
 #: apps/accounts/views/auth.py:176
 msgid "Request a password reset link to be sent to the user's email."
 msgstr ""
-"Solicita o envio de um link de redefinição de senha para o e-mail do usuário."
+"Solicita o envio de um link de redefinição de senha para o e-mail do "
+"usuário."
 
 #: apps/accounts/views/auth.py:190
 msgid ""
@@ -987,7 +989,8 @@ msgid ""
 "Confirm the email address with the `uid` and `token` from the verification "
 "link."
 msgstr ""
-"Confirma o endereço de e-mail com o `uid` e o `token` do link de verificação."
+"Confirma o endereço de e-mail com o `uid` e o `token` do link de "
+"verificação."
 
 #: apps/accounts/views/auth.py:345
 msgid "Your email has been verified."
@@ -1057,8 +1060,8 @@ msgid ""
 "Download as an attachment. Only raster images are ever served inline; every "
 "other type is always an attachment."
 msgstr ""
-"Baixa como anexo. Somente imagens raster são servidas inline; qualquer outro "
-"tipo é sempre um anexo."
+"Baixa como anexo. Somente imagens raster são servidas inline; qualquer outro"
+" tipo é sempre um anexo."
 
 #: apps/accounts/views/files.py:177
 msgid "Error when trying to open file"
@@ -1077,8 +1080,8 @@ msgid ""
 "Email the invitation to its recipient again. A cooldown applies between "
 "sends."
 msgstr ""
-"Envia o convite por e-mail ao destinatário novamente. Há um intervalo mínimo "
-"entre envios."
+"Envia o convite por e-mail ao destinatário novamente. Há um intervalo mínimo"
+" entre envios."
 
 #: apps/accounts/views/invitations.py:91
 msgid "The invitation email has been sent successfully."
@@ -1141,8 +1144,8 @@ msgid ""
 "Accept an invitation and create a member record, or reactivate the removed "
 "member of the user (readmission)."
 msgstr ""
-"Aceita um convite e cria um registro de membro, ou reativa o membro removido "
-"do usuário (readmissão)."
+"Aceita um convite e cria um registro de membro, ou reativa o membro removido"
+" do usuário (readmissão)."
 
 #: apps/accounts/views/invitations.py:274
 msgid "The invitation is no longer acceptable."
@@ -1235,8 +1238,8 @@ msgid ""
 "Set the organization of the current session: organization-scoped routes act "
 "on it. Suspended organizations are refused."
 msgstr ""
-"Define a organização da sessão atual: as rotas da organização passam a atuar "
-"nela. Organizações suspensas são recusadas."
+"Define a organização da sessão atual: as rotas da organização passam a atuar"
+" nela. Organizações suspensas são recusadas."
 
 #: apps/accounts/views/organizations.py:72
 msgid "Organization not found"
@@ -1290,9 +1293,9 @@ msgid ""
 "diagnostics are only included when DEBUG is enabled."
 msgstr ""
 "Retorna se a sessão da organização está configurada e define o cookie CSRF. "
-"Este endpoint é intencionalmente público para que o frontend possa verificar "
-"a conectividade antes da autenticação. Diagnósticos de cookie, CORS e debug "
-"só são incluídos quando DEBUG está habilitado."
+"Este endpoint é intencionalmente público para que o frontend possa verificar"
+" a conectividade antes da autenticação. Diagnósticos de cookie, CORS e debug"
+" só são incluídos quando DEBUG está habilitado."
 
 #: apps/accounts/views/signup.py:20
 msgid "Signup"
@@ -1651,7 +1654,8 @@ msgstr "Plano desativado"
 msgid "Plan reactivated"
 msgstr "Plano reativado"
 
-#: apps/audit/choices.py:186 apps/platform/apps.py:10 apps/platform/views.py:83
+#: apps/audit/choices.py:186 apps/platform/apps.py:10
+#: apps/platform/views.py:83
 msgid "Platform"
 msgstr "Plataforma"
 
@@ -1667,7 +1671,7 @@ msgstr "Função anterior do dono"
 msgid "New owner role"
 msgstr "Função do novo dono"
 
-#: apps/audit/choices.py:197 apps/billing/models/invoice.py:35
+#: apps/audit/choices.py:197 apps/billing/models/invoice.py:36
 #: apps/billing/models/plan.py:83 apps/billing/models/subscription.py:29
 msgid "Plan"
 msgstr "Plano"
@@ -1680,7 +1684,7 @@ msgstr "Status da assinatura"
 msgid "Courtesy"
 msgstr "Cortesia"
 
-#: apps/audit/choices.py:200 apps/billing/models/invoice.py:38
+#: apps/audit/choices.py:200 apps/billing/models/invoice.py:39
 #: apps/billing/models/subscription.py:42
 msgid "Cycle"
 msgstr "Ciclo"
@@ -1889,7 +1893,7 @@ msgstr "Pagamento contestado"
 msgid "Closed"
 msgstr "Encerrada"
 
-#: apps/billing/choices.py:32 apps/billing/models/invoice.py:59
+#: apps/billing/choices.py:32 apps/billing/models/invoice.py:60
 msgid "Period end"
 msgstr "Fim do período"
 
@@ -1929,35 +1933,47 @@ msgstr "Paga"
 msgid "Refunded"
 msgstr "Estornada"
 
-#: apps/billing/choices.py:57
+#: apps/billing/choices.py:57 apps/billing/choices.py:63
 msgid "Canceled"
 msgstr "Cancelada"
 
 #: apps/billing/choices.py:61
+msgid "Processing"
+msgstr "Processando"
+
+#: apps/billing/choices.py:62
+msgid "Authorized"
+msgstr "Autorizada"
+
+#: apps/billing/choices.py:64
+msgid "Failed"
+msgstr "Falhou"
+
+#: apps/billing/choices.py:75
 msgid "Recurring"
 msgstr "Recorrente"
 
-#: apps/billing/choices.py:62
+#: apps/billing/choices.py:76
 msgid "Proration"
 msgstr "Proporcional"
 
-#: apps/billing/choices.py:66
+#: apps/billing/choices.py:80
 msgid "Asaas"
 msgstr "Asaas"
 
-#: apps/billing/choices.py:67
+#: apps/billing/choices.py:81
 msgid "Fake"
 msgstr "Simulado"
 
-#: apps/billing/choices.py:106
+#: apps/billing/choices.py:120
 msgid "New subscription"
 msgstr "Nova assinatura"
 
-#: apps/billing/choices.py:107
+#: apps/billing/choices.py:121
 msgid "Upgrade"
 msgstr "Upgrade"
 
-#: apps/billing/choices.py:108
+#: apps/billing/choices.py:122
 msgid "Downgrade"
 msgstr "Downgrade"
 
@@ -1974,12 +1990,12 @@ msgstr "O teste de {organization} termina em {date}"
 #, python-brace-format
 msgid ""
 "The {plan} trial of {organization} ends on {date}. Choose a paid plan to "
-"keep its limits and features; otherwise it moves to the Free plan. Your data "
-"is kept."
+"keep its limits and features; otherwise it moves to the Free plan. Your data"
+" is kept."
 msgstr ""
-"O teste do {plan} de {organization} termina em {date}. Escolha um plano pago "
-"para manter os limites e recursos; caso contrário, a organização passa para "
-"o plano Free. Seus dados são mantidos."
+"O teste do {plan} de {organization} termina em {date}. Escolha um plano pago"
+" para manter os limites e recursos; caso contrário, a organização passa para"
+" o plano Free. Seus dados são mantidos."
 
 #: apps/billing/emails.py:101
 #, python-brace-format
@@ -2018,8 +2034,8 @@ msgid ""
 "subscription until then."
 msgstr ""
 "A assinatura {plan} de {organization} termina em {date}. Depois, a "
-"organização passa para o plano Free e seus limites. Seus dados são mantidos. "
-"Você pode retomar a assinatura até lá."
+"organização passa para o plano Free e seus limites. Seus dados são mantidos."
+" Você pode retomar a assinatura até lá."
 
 #: apps/billing/emails.py:123
 #, python-brace-format
@@ -2043,8 +2059,8 @@ msgstr "Pagamento em atraso de {organization}"
 #: apps/billing/emails.py:142
 #, python-brace-format
 msgid ""
-"The payment of {amount} for {organization} is overdue. Pay by {date} to keep "
-"full access."
+"The payment of {amount} for {organization} is overdue. Pay by {date} to keep"
+" full access."
 msgstr ""
 "O pagamento de {amount} de {organization} está em atraso. Pague até {date} "
 "para manter o acesso completo."
@@ -2057,8 +2073,8 @@ msgstr "{organization} agora está somente para leitura"
 #: apps/billing/emails.py:150
 #, python-brace-format
 msgid ""
-"{organization} is read-only because a payment of {amount} is overdue. Pay it "
-"to get full access back. Otherwise, access is suspended on {date}."
+"{organization} is read-only because a payment of {amount} is overdue. Pay it"
+" to get full access back. Otherwise, access is suspended on {date}."
 msgstr ""
 "{organization} está somente para leitura porque um pagamento de {amount} "
 "está em atraso. Pague para recuperar o acesso completo. Caso contrário, o "
@@ -2071,8 +2087,8 @@ msgid ""
 "Cancel the subscription to keep using the organization on the Free plan. "
 "Otherwise, access is suspended on {date}."
 msgstr ""
-"{organization} está somente para leitura porque um pagamento de {amount} foi "
-"contestado. Cancele a assinatura para continuar usando a organização no "
+"{organization} está somente para leitura porque um pagamento de {amount} foi"
+" contestado. Cancele a assinatura para continuar usando a organização no "
 "plano Free. Caso contrário, o acesso será suspenso em {date}."
 
 #: apps/billing/emails.py:161
@@ -2083,8 +2099,8 @@ msgstr "{organization} foi suspensa por falta de pagamento"
 #: apps/billing/emails.py:163
 #, python-brace-format
 msgid ""
-"Nobody can use {organization} until the payment of {amount} is made. Without "
-"it, the subscription is closed on {date} and the organization moves to the "
+"Nobody can use {organization} until the payment of {amount} is made. Without"
+" it, the subscription is closed on {date} and the organization moves to the "
 "Free plan. Your data is kept."
 msgstr ""
 "Ninguém pode usar {organization} até o pagamento de {amount} ser feito. Sem "
@@ -2100,8 +2116,8 @@ msgid ""
 msgstr ""
 "Ninguém pode usar {organization} porque um pagamento de {amount} foi "
 "contestado. Cancele a assinatura para usar a organização no plano Free "
-"agora. Caso contrário, a assinatura será encerrada em {date}. Seus dados são "
-"mantidos."
+"agora. Caso contrário, a assinatura será encerrada em {date}. Seus dados são"
+" mantidos."
 
 #: apps/billing/emails.py:175
 #, python-brace-format
@@ -2115,9 +2131,9 @@ msgid ""
 "{date} to keep the {plan} plan. On that day the subscription is closed and "
 "the organization moves to the Free plan. Your data is kept."
 msgstr ""
-"O pagamento de {amount} de {organization} continua em aberto. Pague antes de "
-"{date} para manter o plano {plan}. Nesse dia, a assinatura será encerrada e "
-"a organização passará para o plano Free. Seus dados são mantidos."
+"O pagamento de {amount} de {organization} continua em aberto. Pague antes de"
+" {date} para manter o plano {plan}. Nesse dia, a assinatura será encerrada e"
+" a organização passará para o plano Free. Seus dados são mantidos."
 
 #: apps/billing/emails.py:182
 #, python-brace-format
@@ -2126,8 +2142,8 @@ msgid ""
 "subscription is closed and the organization moves to the Free plan. Your "
 "data is kept."
 msgstr ""
-"Um pagamento de {amount} de {organization} continua contestado. Em {date}, a "
-"assinatura será encerrada e a organização passará para o plano Free. Seus "
+"Um pagamento de {amount} de {organization} continua contestado. Em {date}, a"
+" assinatura será encerrada e a organização passará para o plano Free. Seus "
 "dados são mantidos."
 
 #: apps/billing/entitlements.py:67
@@ -2138,7 +2154,7 @@ msgstr "Benefício desconhecido."
 msgid "Enter true or false."
 msgstr "Informe verdadeiro ou falso."
 
-#: apps/billing/entitlements.py:72 apps/platform/serializers.py:453
+#: apps/billing/entitlements.py:72 apps/platform/serializers.py:457
 msgid "Enter a whole number, zero or more."
 msgstr "Informe um número inteiro, zero ou maior."
 
@@ -2147,7 +2163,7 @@ msgstr "Informe um número inteiro, zero ou maior."
 msgid "Enter {max} or less."
 msgstr "Informe {max} ou menos."
 
-#: apps/billing/entitlements.py:84 apps/platform/serializers.py:416
+#: apps/billing/entitlements.py:84 apps/platform/serializers.py:420
 msgid "Entitlements must be an object."
 msgstr "Os benefícios devem ser um objeto."
 
@@ -2231,7 +2247,7 @@ msgstr "Dados de cobrança"
 msgid "Billing profiles"
 msgstr "Dados de cobrança"
 
-#: apps/billing/models/gateway_event.py:10 apps/billing/models/invoice.py:25
+#: apps/billing/models/gateway_event.py:10 apps/billing/models/invoice.py:26
 msgid "Gateway"
 msgstr "Gateway"
 
@@ -2271,71 +2287,83 @@ msgstr "Evento do gateway"
 msgid "Gateway events"
 msgstr "Eventos do gateway"
 
-#: apps/billing/models/invoice.py:22 apps/billing/models/subscription.py:157
+#: apps/billing/models/invoice.py:23 apps/billing/models/subscription.py:157
 msgid "Subscription"
 msgstr "Assinatura"
 
-#: apps/billing/models/invoice.py:27
+#: apps/billing/models/invoice.py:28
 msgid "Gateway id"
 msgstr "Id no gateway"
 
-#: apps/billing/models/invoice.py:29
+#: apps/billing/models/invoice.py:30
 msgid "Kind"
 msgstr "Tipo"
 
-#: apps/billing/models/invoice.py:41
+#: apps/billing/models/invoice.py:42
 msgid "Amount"
 msgstr "Valor"
 
-#: apps/billing/models/invoice.py:43
+#: apps/billing/models/invoice.py:44
 msgid "Issued at"
 msgstr "Emitida em"
 
-#: apps/billing/models/invoice.py:44
+#: apps/billing/models/invoice.py:45
 msgid "Due date"
 msgstr "Vencimento"
 
-#: apps/billing/models/invoice.py:45
+#: apps/billing/models/invoice.py:46
 msgid "Paid at"
 msgstr "Paga em"
 
-#: apps/billing/models/invoice.py:53
+#: apps/billing/models/invoice.py:54
 msgid "Payment URL"
 msgstr "URL de pagamento"
 
-#: apps/billing/models/invoice.py:56
+#: apps/billing/models/invoice.py:57
 msgid "Period start"
 msgstr "Início do período"
 
-#: apps/billing/models/invoice.py:61
+#: apps/billing/models/invoice.py:62
 msgid "Disputed at"
 msgstr "Contestada em"
 
-#: apps/billing/models/invoice.py:63
+#: apps/billing/models/invoice.py:68
+msgid "NFS-e status"
+msgstr "Status da NFS-e"
+
+#: apps/billing/models/invoice.py:71
+msgid "NFS-e gateway id"
+msgstr "Id da NFS-e no gateway"
+
+#: apps/billing/models/invoice.py:73
+msgid "NFS-e error"
+msgstr "Erro da NFS-e"
+
+#: apps/billing/models/invoice.py:75
 msgid "NFS-e number"
 msgstr "Número da NFS-e"
 
-#: apps/billing/models/invoice.py:66
+#: apps/billing/models/invoice.py:78
 msgid "NFS-e URL"
 msgstr "URL da NFS-e"
 
-#: apps/billing/models/invoice.py:73
+#: apps/billing/models/invoice.py:85
 msgid "Invoice"
 msgstr "Fatura"
 
-#: apps/billing/models/invoice.py:74
+#: apps/billing/models/invoice.py:86
 msgid "Invoices"
 msgstr "Faturas"
 
-#: apps/billing/models/invoice.py:101 apps/billing/payments.py:508
+#: apps/billing/models/invoice.py:118 apps/billing/payments.py:508
 msgid "Plan change adjustment"
 msgstr "Ajuste da troca de plano"
 
-#: apps/billing/models/invoice.py:103
+#: apps/billing/models/invoice.py:120
 msgid "Annual subscription"
 msgstr "Assinatura anual"
 
-#: apps/billing/models/invoice.py:104
+#: apps/billing/models/invoice.py:121
 msgid "Monthly subscription"
 msgstr "Assinatura mensal"
 
@@ -2551,7 +2579,8 @@ msgstr "Listar planos"
 
 #: apps/billing/views.py:52
 msgid "The active plans offered for self-service, with their limits."
-msgstr "Os planos ativos oferecidos para contratação direta, com seus limites."
+msgstr ""
+"Os planos ativos oferecidos para contratação direta, com seus limites."
 
 #: apps/billing/views.py:65
 msgid "Get subscription"
@@ -2596,8 +2625,8 @@ msgstr "Cancelar a assinatura"
 #: apps/billing/views.py:174
 msgid ""
 "Schedules the cancellation for the end of the paid period. With an overdue "
-"payment it ends the subscription at once and cancels the open invoices. Send "
-"`immediate` with what the person confirmed: the answer is 409 when it no "
+"payment it ends the subscription at once and cancels the open invoices. Send"
+" `immediate` with what the person confirmed: the answer is 409 when it no "
 "longer matches."
 msgstr ""
 "Agenda o cancelamento para o fim do período pago. Com um pagamento em "
@@ -2638,7 +2667,8 @@ msgid "List invoices"
 msgstr "Listar faturas"
 
 #: apps/billing/views.py:261
-msgid "The organization invoices, overdue first, then newest. Owner and Admin."
+msgid ""
+"The organization invoices, overdue first, then newest. Owner and Admin."
 msgstr ""
 "As faturas da organização, primeiro as vencidas e depois as mais recentes. "
 "Dono e Administrador."
@@ -2656,8 +2686,8 @@ msgid ""
 "Organization overview for the current member. Sections the member cannot "
 "access are null."
 msgstr ""
-"Visão geral da organização para o membro atual. Seções às quais o membro não "
-"tem acesso são nulas."
+"Visão geral da organização para o membro atual. Seções às quais o membro não"
+" tem acesso são nulas."
 
 #: apps/generics/choices.py:6
 msgid "Authentication error"
@@ -2874,8 +2904,8 @@ msgid ""
 "Replace the editable fields of the {name} with the request body and return "
 "it."
 msgstr ""
-"Substitui os campos editáveis do registro de {name} pelo corpo da requisição "
-"e o retorna."
+"Substitui os campos editáveis do registro de {name} pelo corpo da requisição"
+" e o retorna."
 
 #: apps/generics/utils/schema.py:102
 #, python-brace-format
@@ -2959,16 +2989,16 @@ msgstr ""
 #: apps/generics/utils/schema.py:176
 #, python-brace-format
 msgid ""
-"Return only `{field}` (paginated). Search is not enabled for this field: the "
-"value is ignored."
+"Return only `{field}` (paginated). Search is not enabled for this field: the"
+" value is ignored."
 msgstr ""
 "Retorna apenas `{field}` (paginado). A busca não está habilitada para este "
 "campo: o valor é ignorado."
 
 #: apps/generics/utils/schema.py:188
 msgid ""
-"Applies to every paginated field in the response; combine with `?<field>` to "
-"paginate a single one."
+"Applies to every paginated field in the response; combine with `?<field>` to"
+" paginate a single one."
 msgstr ""
 "Aplica-se a todos os campos paginados da resposta; combine com `?<field>` "
 "para paginar apenas um."
@@ -3149,36 +3179,36 @@ msgstr "Esta assinatura tem uma mudança ou um cancelamento agendado."
 msgid "This subscription has no negotiated price."
 msgstr "Esta assinatura não tem preço negociado."
 
-#: apps/platform/serializers.py:320 apps/platform/serializers.py:321
+#: apps/platform/serializers.py:324 apps/platform/serializers.py:325
 msgid "Enter a reason."
 msgstr "Informe um motivo."
 
-#: apps/platform/serializers.py:322
+#: apps/platform/serializers.py:326
 msgid "Use at most 500 characters."
 msgstr "Use no máximo 500 caracteres."
 
-#: apps/platform/serializers.py:353
+#: apps/platform/serializers.py:357
 msgid "The organization is already on this plan."
 msgstr "A organização já está neste plano."
 
-#: apps/platform/serializers.py:377
+#: apps/platform/serializers.py:381
 #, python-brace-format
 msgid "Enter {min} or more."
 msgstr "Informe {min} ou mais."
 
-#: apps/platform/serializers.py:490
+#: apps/platform/serializers.py:494
 msgid "The free plan costs nothing."
 msgstr "O plano gratuito não tem custo."
 
-#: apps/platform/serializers.py:495
+#: apps/platform/serializers.py:499
 msgid "Enter at least one price."
 msgstr "Informe pelo menos um preço."
 
-#: apps/platform/serializers.py:514
+#: apps/platform/serializers.py:518
 msgid "This code is already in use."
 msgstr "Este código já está em uso."
 
-#: apps/platform/serializers.py:517
+#: apps/platform/serializers.py:521
 msgid "Use lowercase letters, numbers and hyphens."
 msgstr "Use letras minúsculas, números e hífens."
 
@@ -3251,8 +3281,8 @@ msgstr "Obter organização"
 #: apps/platform/views.py:204
 msgid "Return any organization with its owner and status, for platform staff."
 msgstr ""
-"Retorna qualquer organização com seu proprietário e status, para a equipe da "
-"plataforma."
+"Retorna qualquer organização com seu proprietário e status, para a equipe da"
+" plataforma."
 
 #: apps/platform/views.py:207
 msgid "List organization members"
@@ -3309,8 +3339,8 @@ msgstr "Trocar plano"
 
 #: apps/platform/views.py:242
 msgid ""
-"Move the organization to another plan now, with no charge. Its limits change "
-"immediately."
+"Move the organization to another plan now, with no charge. Its limits change"
+" immediately."
 msgstr ""
 "Passa a organização para outro plano agora, sem cobrança. Os limites mudam "
 "na hora."
@@ -3343,7 +3373,8 @@ msgid "List organization invoices"
 msgstr "Listar faturas da organização"
 
 #: apps/platform/views.py:262
-msgid "Paginated list of the invoices of the organization, for platform staff."
+msgid ""
+"Paginated list of the invoices of the organization, for platform staff."
 msgstr ""
 "Lista paginada das faturas da organização, para a equipe da plataforma."
 
@@ -3356,8 +3387,8 @@ msgid ""
 "Charge this price instead of the plan price from the next charge, until it "
 "is removed or the plan or cycle changes."
 msgstr ""
-"Cobrar este preço em vez do preço do plano a partir da próxima cobrança, até "
-"ser removido ou até o plano ou o ciclo mudar."
+"Cobrar este preço em vez do preço do plano a partir da próxima cobrança, até"
+" ser removido ou até o plano ou o ciclo mudar."
 
 #: apps/platform/views.py:277
 msgid "Remove negotiated price"
@@ -3383,7 +3414,8 @@ msgstr "Obter plano"
 
 #: apps/platform/views.py:403
 msgid "Return any plan with its limits, for platform staff."
-msgstr "Retornar qualquer plano com seus limites, para a equipe da plataforma."
+msgstr ""
+"Retornar qualquer plano com seus limites, para a equipe da plataforma."
 
 #: apps/platform/views.py:407
 msgid "Create plan"
@@ -3500,12 +3532,12 @@ msgstr "Ver como usuário"
 #: apps/platform/views.py:536
 msgid ""
 "Start viewing the app as this user: read-only, at most 30 minutes, recorded "
-"in their account activity. The response is the session as the user. A reason "
-"is required."
+"in their account activity. The response is the session as the user. A reason"
+" is required."
 msgstr ""
-"Começa a ver o app como este usuário: somente leitura, no máximo 30 minutos, "
-"registrado na atividade da conta dele. A resposta é a sessão como o usuário. "
-"O motivo é obrigatório."
+"Começa a ver o app como este usuário: somente leitura, no máximo 30 minutos,"
+" registrado na atividade da conta dele. A resposta é a sessão como o "
+"usuário. O motivo é obrigatório."
 
 #: apps/platform/views.py:606
 msgid "List audit events"
@@ -3513,7 +3545,8 @@ msgstr "Listar eventos de auditoria"
 
 #: apps/platform/views.py:608
 msgid ""
-"Paginated audit events of every organization and account, for platform staff."
+"Paginated audit events of every organization and account, for platform "
+"staff."
 msgstr ""
 "Eventos de auditoria paginados de todas as organizações e contas, para a "
 "equipe da plataforma."
@@ -3536,7 +3569,8 @@ msgstr "Sair da sessão de visualização"
 
 #: apps/platform/views.py:634
 msgid "End the current viewing session and return to the staff account."
-msgstr "Encerra a sessão de visualização atual e volta para a conta da equipe."
+msgstr ""
+"Encerra a sessão de visualização atual e volta para a conta da equipe."
 
 #: apps/platform/views.py:642
 msgid "There is no active viewing session."
@@ -3631,35 +3665,30 @@ msgid ""
 "organization managers get roles."
 msgstr ""
 "Equipe à qual o formulário se destina: `role` lista apenas as funções que o "
-"chamador pode atribuir nela e `member` oculta membros já presentes nela. Sem "
-"uma equipe válida, apenas gerentes da organização recebem funções."
+"chamador pode atribuir nela e `member` oculta membros já presentes nela. Sem"
+" uma equipe válida, apenas gerentes da organização recebem funções."
 
-#: config/settings/base.py:339
+#: config/settings/base.py:345
 msgid "CrewForge API"
 msgstr "CrewForge API"
 
-#: config/settings/base.py:341
+#: config/settings/base.py:347
 msgid ""
-"API service for managing accounts, teams, and permissions with "
-"comprehensive\n"
+"API service for managing accounts, teams, and permissions with comprehensive\n"
 "        organizational hierarchy support.\n"
-"        CrewForge provides a comprehensive foundation for building "
-"applications\n"
-"        requiring sophisticated organizational structures, team management, "
-"and\n"
+"        CrewForge provides a comprehensive foundation for building applications\n"
+"        requiring sophisticated organizational structures, team management, and\n"
 "        permission systems with enterprise-grade security and scalability.\n"
 "    "
 msgstr ""
 "API de serviço para gerenciar contas, equipes e permissões com suporte\n"
 "        abrangente à hierarquia organizacional.\n"
 "        O CrewForge fornece uma base completa para construir aplicações\n"
-"        que exigem estruturas organizacionais sofisticadas, gestão de "
-"equipes e\n"
-"        sistemas de permissão com segurança e escalabilidade de nível "
-"corporativo.\n"
+"        que exigem estruturas organizacionais sofisticadas, gestão de equipes e\n"
+"        sistemas de permissão com segurança e escalabilidade de nível corporativo.\n"
 "    "
 
-#: config/settings/base.py:514
+#: config/settings/base.py:522
 msgid "CrewForge"
 msgstr "CrewForge"
 
@@ -3737,15 +3766,9 @@ msgstr "Todos os direitos reservados"
 #, python-format
 msgid ""
 "\n"
-"                      If you no longer want to receive these emails, <a "
-"href=\"%(unsubscribe_url)s\" style=\"color:"
-"%(theme_color|default:'#002180')s; text-decoration:none;\">click here to "
-"unsubscribe</a>.\n"
+"                      If you no longer want to receive these emails, <a href=\"%(unsubscribe_url)s\" style=\"color:%(theme_color|default:'#002180')s; text-decoration:none;\">click here to unsubscribe</a>.\n"
 "                    "
 msgstr ""
 "\n"
-"                      Se você não quiser mais receber estes e-mails, <a "
-"href=\"%(unsubscribe_url)s\" style=\"color:"
-"%(theme_color|default:'#002180')s; text-decoration:none;\">clique aqui para "
-"cancelar a inscrição</a>.\n"
+"                      Se você não quiser mais receber estes e-mails, <a href=\"%(unsubscribe_url)s\" style=\"color:%(theme_color|default:'#002180')s; text-decoration:none;\">clique aqui para cancelar a inscrição</a>.\n"
 "                    "

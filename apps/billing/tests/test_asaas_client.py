@@ -169,6 +169,119 @@ class AsaasClientTestCase(SimpleTestCase):
         with self.assertRaises(GatewayError):
             AsaasGateway(base_url='http://insecure', api_key=self.api_key)
 
+    @override_settings(
+        ASAAS_NFSE_SERVICE_ID='',
+        ASAAS_NFSE_SERVICE_CODE='1.01',
+        ASAAS_NFSE_SERVICE_NAME='Software',
+        ASAAS_NFSE_SERVICE_DESCRIPTION='Software license',
+        ASAAS_NFSE_TAXES={'retainIss': False, 'iss': 2},
+    )
+    def test_create_nfse(self):
+        self.answer({'id': 'inv_1', 'payment': 'pay_1', 'status': 'SCHEDULED'})
+        values = {
+            'payment_id': 'pay_1',
+            'value': Decimal('99.00'),
+            'effective_date': date(2026, 12, 20),
+            'observations': 'Pro',
+            'external_reference': 'crewforge-invoice-1',
+        }
+        nfse = self.gateway.create_nfse(**values)
+        method, path, _headers, body = self.sent()
+        self.assertEqual((method, path), ('POST', '/v3/invoices'))
+        self.assertEqual((nfse.id, nfse.status), ('inv_1', 'processing'))
+        self.assertEqual(
+            body,
+            {
+                'payment': 'pay_1',
+                'serviceDescription': 'Software license',
+                'observations': 'Pro',
+                'externalReference': 'crewforge-invoice-1',
+                'value': '99.00',
+                'deductions': 0,
+                'effectiveDate': '2026-12-20',
+                'municipalServiceName': 'Software',
+                'municipalServiceCode': '1.01',
+                'updatePayment': False,
+                'taxes': {'retainIss': False, 'iss': 2},
+            },
+        )
+        with override_settings(ASAAS_NFSE_SERVICE_ID='7'):
+            self.gateway.create_nfse(**values)
+        body = self.sent()[3]
+        self.assertEqual(body['municipalServiceId'], '7')
+        self.assertNotIn('municipalServiceCode', body)
+
+    def test_nfse_status_map(self):
+        cases = {
+            'SCHEDULED': 'processing',
+            'SYNCHRONIZED': 'processing',
+            'AUTHORIZED': 'authorized',
+            'PROCESSING_CANCELLATION': 'authorized',
+            'CANCELLATION_DENIED': 'authorized',
+            'CANCELED': 'canceled',
+            'ERROR': 'failed',
+        }
+        for asaas_status, expected in cases.items():
+            with self.subTest(status=asaas_status):
+                self.answer(
+                    {
+                        'id': 'inv_1',
+                        'status': asaas_status,
+                        'statusDescription': 'City says',
+                        'number': None,
+                        'pdfUrl': None,
+                    }
+                )
+                nfse = self.gateway.get_nfse('inv_1')
+                self.assertEqual(
+                    (nfse.status, nfse.number, nfse.url), (expected, '', '')
+                )
+                self.assertEqual(
+                    nfse.error, 'City says' if expected == 'failed' else ''
+                )
+
+    def test_find_nfse_prefers_a_valid_one(self):
+        canceled = {'id': 'inv_1', 'payment': 'pay_1', 'status': 'CANCELED'}
+        issued = {'id': 'inv_2', 'payment': 'pay_1', 'status': 'AUTHORIZED'}
+        failed = {'id': 'inv_3', 'payment': 'pay_1', 'status': 'ERROR'}
+        for data, expected in (
+            ([], None),
+            ([canceled], 'inv_1'),
+            ([canceled, failed, issued], 'inv_2'),
+            ([canceled, failed], 'inv_3'),
+        ):
+            with self.subTest(expected=expected):
+                self.answer({'data': data})
+                nfse = self.gateway.find_nfse('pay_1')
+                self.assertEqual(nfse and nfse.id, expected)
+        self.assertEqual(self.sent()[1], '/v3/invoices?payment=pay_1&limit=100')
+
+    def test_unknown_nfse(self):
+        self.answer({}, status=404)
+        self.assertIsNone(self.gateway.get_nfse('inv_9'))
+
+    def test_refusal_carries_the_reason(self):
+        for payload, reason in (
+            ({'errors': [{'description': 'Bad service'}]}, 'Bad service'),
+            ({'errors': ['odd']}, ''),
+            ({}, ''),
+            (None, ''),
+            ([], ''),
+        ):
+            with self.subTest(payload=payload):
+                self.answer(payload, status=400)
+                with self.assertRaises(GatewayRejected) as caught:
+                    self.gateway.get_nfse('inv_1')
+                self.assertEqual(
+                    (caught.exception.status, caught.exception.reason), (400, reason)
+                )
+
+    def test_parse_nfse_webhook(self):
+        webhook = self.gateway.parse_webhook(
+            {'id': 'evt_1', 'event': 'INVOICE_AUTHORIZED', 'invoice': {'id': 'inv_1'}}
+        )
+        self.assertEqual((webhook.nfse_id, webhook.payment_id), ('inv_1', ''))
+
     def test_parse_webhook(self):
         webhook = self.gateway.parse_webhook(
             {'id': 'evt_1', 'event': 'PAYMENT_RECEIVED', 'payment': {'id': 'pay_1'}}

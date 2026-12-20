@@ -83,3 +83,7 @@ class GatewayUnavailableError(CodedErrorMixin, APIException):
 
 class UnknownGatewayPayment(Exception):
     """A gateway payment that matches no local Subscription."""
+
+
+class UnknownGatewayNfse(Exception):
+    """A gateway NFS-e that matches no local Invoice."""

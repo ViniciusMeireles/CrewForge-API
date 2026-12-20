@@ -1,3 +1,5 @@
+import json
+
 from django.core.exceptions import ImproperlyConfigured
 
 MIN_SECRET_LENGTH = 50
@@ -54,3 +56,42 @@ def require_billing_gateway(gateway: str, api_key: str, webhook_token: str) -> s
     if not webhook_token:
         raise ImproperlyConfigured('ASAAS_WEBHOOK_TOKEN must be set.')
     return gateway
+
+
+NFSE_TAXES = frozenset({'retainIss', 'iss', 'pis', 'cofins', 'csll', 'inss', 'ir'})
+
+
+def parse_nfse_taxes(value: str) -> dict:
+    if not value.strip():
+        return {}
+    try:
+        taxes = json.loads(value)
+    except ValueError:
+        taxes = None
+    if not isinstance(taxes, dict):
+        raise ImproperlyConfigured('ASAAS_NFSE_TAXES must be a JSON object.')
+    return taxes
+
+
+def require_nfse_settings(
+    enabled: bool,
+    *,
+    service_id: str,
+    service_code: str,
+    service_name: str,
+    service_description: str,
+    taxes: dict,
+) -> bool:
+    if not enabled:
+        return False
+    if not service_id and not service_code:
+        raise ImproperlyConfigured(
+            'ASAAS_NFSE_SERVICE_ID or ASAAS_NFSE_SERVICE_CODE must be set.'
+        )
+    if not service_name:
+        raise ImproperlyConfigured('ASAAS_NFSE_SERVICE_NAME must be set.')
+    if not service_description:
+        raise ImproperlyConfigured('ASAAS_NFSE_SERVICE_DESCRIPTION must be set.')
+    if missing := sorted(NFSE_TAXES - taxes.keys()):
+        raise ImproperlyConfigured(f'ASAAS_NFSE_TAXES needs {", ".join(missing)}.')
+    return True

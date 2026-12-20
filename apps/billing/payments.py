@@ -16,7 +16,7 @@ from rest_framework.exceptions import ValidationError
 from apps.accounts.models.organization import Organization
 from apps.audit.choices import AuditActionChoices, AuditActorTypeChoices
 from apps.audit.services import record_audit_event
-from apps.billing import delinquency, emails, enforcement, pricing
+from apps.billing import delinquency, emails, enforcement, nfse, pricing
 from apps.billing.choices import (
     BillingCycleChoices,
     ChangeKindChoices,
@@ -991,6 +991,7 @@ def _apply_payment(
         elif _is_current_period_charge(subscription, invoice):
             subscription.period_price = invoice.amount
             subscription.save(update_fields=['period_price', 'updated_at'])
+        nfse.request_nfse(invoice)
         _record(
             AuditActionChoices.BILLING_INVOICE_PAID,
             subscription,

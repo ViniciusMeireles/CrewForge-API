@@ -1386,7 +1386,7 @@ Reads are for platform staff, writes for platform admins; no Organization contex
 | `GET`, `PUT /api/platform/plans/{id}/` | as above without `code` (it never changes) | the Plan; omitted Entitlements keep their value |
 | `POST /api/platform/plans/{id}/deactivate/` · `/reactivate/` | — | the Plan; `409` for the default, the free or an already inactive / active Plan |
 | `GET /api/platform/organizations/{id}/subscription/` | — | `plan, status, is_complimentary, trial_ends_at, cycle, current_period_end, cancel_at_period_end, next_charge, plan_price, negotiated_price, negotiated_reason, minimum_price, delinquency` (`payment_url` always `null`); `404` without a Subscription |
-| `GET /api/platform/organizations/{id}/subscription/invoices/` | — | paginated Invoices, without `payment_url` |
+| `GET /api/platform/organizations/{id}/subscription/invoices/` | — | paginated Invoices, without `payment_url`; `nfse` also has `failed` and `error` ([19.6](#196-nfs-e)) |
 | `POST /api/platform/organizations/{id}/subscription/negotiated-price/` | `price`, `reason` | the Subscription above; `400` below `minimum_price`; `409` without a paid cycle or with a scheduled change or cancellation; `502 GATEWAY_UNAVAILABLE` |
 | `POST /api/platform/organizations/{id}/subscription/negotiated-price/remove/` | `reason` | the Subscription above; `409` when there is no negotiated price |
 
@@ -1429,7 +1429,7 @@ with a masked tax id.
 | `POST /api/billing/subscription/discard-change/` | OWNER | — | `SubscriptionDetail`; cancels the change waiting for payment; `400` when none |
 | `GET /api/billing/profile/` | OWNER, ADMIN | — | `{legal_name, tax_id (OWNER only, else null), tax_id_masked, tax_id_kind, email, postal_code, street, number, complement, district, city, state, updated_at}`; `404 NOT_FOUND` before the first save |
 | `PUT /api/billing/profile/` | OWNER | same fields (`tax_id` and `postal_code` with or without punctuation) | the profile; `400` field errors ("Enter a valid CPF or CNPJ.", "Enter a valid email address.", "Enter an 8-digit postal code.") |
-| `GET /api/billing/invoices/` | OWNER, ADMIN | `page` | paginated `{id, kind, description, amount, issued_at, due_date, paid_at, status, payment_url}` overdue first, then newest (10 per page); `payment_url` `null` for ADMIN and for a disputed Invoice |
+| `GET /api/billing/invoices/` | OWNER, ADMIN | `page` | paginated `{id, kind, description, amount, issued_at, due_date, paid_at, status, payment_url, nfse}` overdue first, then newest (10 per page); `payment_url` `null` for ADMIN and for a disputed Invoice; `nfse` in [19.6](#196-nfs-e) |
 
 Flow of a change:
 
@@ -1477,6 +1477,20 @@ Paying every overdue Invoice brings `active` back as soon as the gateway confirm
   organization isn't accepting new members right now."); declining works.
 - Deleting an Organization with a paid Subscription cancels its charges first; when the gateway is down it answers
   `502 GATEWAY_UNAVAILABLE` and nothing is deleted.
+
+### 19.6. NFS-e
+
+Issued only while `BILLING_NFSE_ENABLED` is on: every Invoice paid from then on, recurring or proration, gets an NFS-e
+through Asaas. `nfse` is `null` (none) or `{status, number, url}`:
+
+| `status` | Show |
+|---|---|
+| `processing` | Waiting for the city |
+| `authorized` | The link in `url`, in a new tab |
+| `canceled` | Canceled in Asaas. Refunding an Invoice does not cancel its NFS-e |
+| `failed` | Only on the platform, with the reason in `error`. The Organization gets `processing` instead |
+
+The status changes asynchronously; there is nothing to send. `url` can be `null` in any status.
 
 ---
 

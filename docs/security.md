@@ -217,6 +217,9 @@ These rules are non-negotiable:
   exempt through `organization_context_exempt_actions` (Organization list/create/login, received invitations, accept,
   decline, signup by invitation), together with their `filter-options` / `form-options` routes; the Organization login and invitation acceptance refuse suspended Organizations
   themselves.
+- **NFS-e:** the reason of a failed issue (`Invoice.nfse_error`) and the `failed` status reach Platform Staff only; the
+  Organization serializer shows `processing`. Logs carry the Invoice id, never tax data. The fiscal settings
+  (`ASAAS_NFSE_*`) live in the environment and production refuses to start with `BILLING_NFSE_ENABLED` and one missing.
 - **Billing state** (ADR-015, behind `BILLING_DELINQUENCY_ENABLED`): the same `check_permissions` calls
   `refuse_billing_state` right after the manual suspension, which always wins. `restricted` refuses unsafe methods with
   `403 BILLING_RESTRICTED`; `suspended` refuses everything with `403 BILLING_SUSPENDED` and drops the context of everyone but

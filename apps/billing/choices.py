@@ -57,6 +57,20 @@ class InvoiceStatusChoices(models.TextChoices):
     CANCELED = 'canceled', _('Canceled')
 
 
+class NfseStatusChoices(models.TextChoices):
+    PROCESSING = 'processing', _('Processing')
+    AUTHORIZED = 'authorized', _('Authorized')
+    CANCELED = 'canceled', _('Canceled')
+    FAILED = 'failed', _('Failed')
+
+
+ORGANIZATION_NFSE_CHOICES = [
+    choice
+    for choice in NfseStatusChoices.choices
+    if choice[0] != NfseStatusChoices.FAILED
+]
+
+
 class InvoiceKindChoices(models.TextChoices):
     RECURRING = 'recurring', _('Recurring')
     PRORATION = 'proration', _('Proration')

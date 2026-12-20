@@ -7172,6 +7172,11 @@ components:
           type: string
           nullable: true
           readOnly: true
+        nfse:
+          allOf:
+          - $ref: '#/components/schemas/Nfse'
+          nullable: true
+          readOnly: true
       required:
       - amount
       - description
@@ -7179,6 +7184,7 @@ components:
       - id
       - issued_at
       - kind
+      - nfse
       - paid_at
       - payment_url
       - status
@@ -7720,6 +7726,35 @@ components:
       required:
       - amount
       - date
+    Nfse:
+      type: object
+      properties:
+        status:
+          allOf:
+          - $ref: '#/components/schemas/NfseStatusEnum'
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        url:
+          type: string
+          format: uri
+          readOnly: true
+          nullable: true
+      required:
+      - number
+      - status
+      - url
+    NfseStatusEnum:
+      enum:
+      - processing
+      - authorized
+      - canceled
+      type: string
+      description: |-
+        * `processing` - Processing
+        * `authorized` - Authorized
+        * `canceled` - Canceled
     NullEnum:
       enum:
       - null
@@ -9549,6 +9584,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/InvoiceStatusEnum'
           readOnly: true
+        nfse:
+          allOf:
+          - $ref: '#/components/schemas/PlatformNfse'
+          nullable: true
+          readOnly: true
       required:
       - amount
       - description
@@ -9556,6 +9596,7 @@ components:
       - id
       - issued_at
       - kind
+      - nfse
       - paid_at
       - status
     PlatformMember:
@@ -9662,6 +9703,41 @@ components:
       - id
       - name
       - status
+    PlatformNfse:
+      type: object
+      properties:
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PlatformNfseStatusEnum'
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        url:
+          type: string
+          format: uri
+          readOnly: true
+          nullable: true
+        error:
+          type: string
+          readOnly: true
+      required:
+      - error
+      - number
+      - status
+      - url
+    PlatformNfseStatusEnum:
+      enum:
+      - processing
+      - authorized
+      - canceled
+      - failed
+      type: string
+      description: |-
+        * `processing` - Processing
+        * `authorized` - Authorized
+        * `canceled` - Canceled
+        * `failed` - Failed
     PlatformOrganizationCounts:
       type: object
       properties:
