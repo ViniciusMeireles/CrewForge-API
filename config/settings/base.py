@@ -11,7 +11,7 @@ from corsheaders.defaults import default_headers as default_cors_headers
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.translation import gettext_lazy
 
-from .checks import normalize_admin_url
+from .checks import normalize_admin_url, parse_nfse_taxes
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -282,6 +282,12 @@ BILLING_DELINQUENCY_ENABLED = (
 BILLING_DELINQUENCY_DAYS = {'restricted': 8, 'suspended': 22, 'closed': 60}
 BILLING_CLOSURE_WARNING_DAYS = 7
 BILLING_TIME_ZONE = os.environ.get('BILLING_TIME_ZONE', 'America/Sao_Paulo')
+BILLING_NFSE_ENABLED = os.environ.get('BILLING_NFSE_ENABLED', 'False').lower() == 'true'
+ASAAS_NFSE_SERVICE_ID = os.environ.get('ASAAS_NFSE_SERVICE_ID', '')
+ASAAS_NFSE_SERVICE_CODE = os.environ.get('ASAAS_NFSE_SERVICE_CODE', '')
+ASAAS_NFSE_SERVICE_NAME = os.environ.get('ASAAS_NFSE_SERVICE_NAME', '')
+ASAAS_NFSE_SERVICE_DESCRIPTION = os.environ.get('ASAAS_NFSE_SERVICE_DESCRIPTION', '')
+ASAAS_NFSE_TAXES = parse_nfse_taxes(os.environ.get('ASAAS_NFSE_TAXES', ''))
 
 # Rest Framework
 REST_FRAMEWORK = {
@@ -366,6 +372,8 @@ SPECTACULAR_SETTINGS = {
         'InvoiceStatusEnum': 'apps.billing.choices.InvoiceStatusChoices',
         'InvoiceKindEnum': 'apps.billing.choices.InvoiceKindChoices',
         'DelinquencyReasonEnum': 'apps.billing.choices.DelinquencyReasonChoices',
+        'NfseStatusEnum': 'apps.billing.choices.ORGANIZATION_NFSE_CHOICES',
+        'PlatformNfseStatusEnum': 'apps.billing.choices.NfseStatusChoices',
         'DelinquencyStepEnum': 'apps.billing.choices.DelinquencyStepChoices',
     },
     'SERVE_PERMISSIONS': ['apps.generics.permissions.ApiDocsPermission'],

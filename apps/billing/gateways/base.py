@@ -3,6 +3,8 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Protocol
 
+from apps.billing.choices import NfseStatusChoices
+
 
 class GatewayError(Exception):
     """The gateway could not be reached or answered with a server error."""
@@ -10,6 +12,11 @@ class GatewayError(Exception):
 
 class GatewayRejected(GatewayError):
     """The gateway refused the request (4xx)."""
+
+    def __init__(self, message: str, *, status: int = 400, reason: str = '') -> None:
+        super().__init__(message)
+        self.status = status
+        self.reason = reason
 
 
 @dataclass(frozen=True)
@@ -40,10 +47,37 @@ class GatewayPayment:
 
 
 @dataclass(frozen=True)
+class GatewayNfse:
+    id: str
+    payment_id: str
+    status: str
+    number: str = ''
+    url: str = ''
+    error: str = ''
+
+
+NFSE_PREFERENCE = [
+    NfseStatusChoices.AUTHORIZED,
+    NfseStatusChoices.PROCESSING,
+    NfseStatusChoices.FAILED,
+    NfseStatusChoices.CANCELED,
+]
+
+
+def preferred_nfse(found: list[GatewayNfse]) -> GatewayNfse | None:
+    return min(
+        found,
+        key=lambda nfse: NFSE_PREFERENCE.index(NfseStatusChoices(nfse.status)),
+        default=None,
+    )
+
+
+@dataclass(frozen=True)
 class GatewayWebhook:
     event_id: str
     event_type: str
     payment_id: str
+    nfse_id: str = ''
 
 
 class PaymentGateway(Protocol):
@@ -92,5 +126,19 @@ class PaymentGateway(Protocol):
     def cancel_payment(self, payment_id: str) -> None: ...
 
     def get_payment(self, payment_id: str) -> GatewayPayment | None: ...
+
+    def find_nfse(self, payment_id: str) -> GatewayNfse | None: ...
+
+    def create_nfse(
+        self,
+        *,
+        payment_id: str,
+        value: Decimal,
+        effective_date: date,
+        observations: str,
+        external_reference: str,
+    ) -> GatewayNfse: ...
+
+    def get_nfse(self, nfse_id: str) -> GatewayNfse | None: ...
 
     def parse_webhook(self, body: dict) -> GatewayWebhook | None: ...

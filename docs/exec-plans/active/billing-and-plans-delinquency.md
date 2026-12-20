@@ -53,7 +53,7 @@ switched off.
 
 ### Phase 3: NFS-e (PR 3, `BILLING_NFSE_ENABLED=false`)
 
-- [ ] Gateway operations, `nfse.py`, events, reconciliation, serializers, settings check
+- [x] Gateway operations, `nfse.py`, events, reconciliation, serializers, settings check
 
 ### Phase 4: Sandbox and switches
 
@@ -70,6 +70,7 @@ switched off.
 | 2026-12-19 | Plan created |
 | 2026-12-19 | Phase 1 built and reviewed (PR 1) |
 | 2026-12-19 | Phase 2 built, switched off (PR 2) |
+| 2026-12-20 | Phase 3 built, switched off (PR 3) |
 
 ---
 

@@ -17,7 +17,11 @@ from apps.accounts.serializers.organization import (
 )
 from apps.audit.serializers.audit_event import AuditEventSerializer
 from apps.billing import entitlements
-from apps.billing.choices import BillingCycleChoices, SubscriptionStatusChoices
+from apps.billing.choices import (
+    BillingCycleChoices,
+    NfseStatusChoices,
+    SubscriptionStatusChoices,
+)
 from apps.billing.delinquency import delinquency_detail
 from apps.billing.delinquency_serializers import DelinquencySerializer
 from apps.billing.models.invoice import Invoice
@@ -553,6 +557,13 @@ class PlatformSubscriptionDetailSerializer(PlatformOrganizationSubscriptionSeria
         return None if detail is None else DelinquencySerializer(detail).data
 
 
+class PlatformNfseSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=NfseStatusChoices.choices, read_only=True)
+    number = serializers.CharField(read_only=True)
+    url = serializers.URLField(read_only=True, allow_null=True)
+    error = serializers.CharField(read_only=True)
+
+
 class PlatformInvoiceSerializer(InvoiceSerializer):
     payment_url = None
 
@@ -562,6 +573,17 @@ class PlatformInvoiceSerializer(InvoiceSerializer):
             name for name in InvoiceSerializer.Meta.fields if name != 'payment_url'
         ]
         read_only_fields = fields
+
+    @extend_schema_field(PlatformNfseSerializer(allow_null=True))
+    def get_nfse(self, obj: Invoice) -> dict | None:
+        if not obj.nfse_status:
+            return None
+        return {
+            'status': obj.nfse_status,
+            'number': obj.nfse_number,
+            'url': obj.nfse_url or None,
+            'error': obj.nfse_error,
+        }
 
 
 class NegotiatedPriceSerializer(ReasonRequiredSerializer):

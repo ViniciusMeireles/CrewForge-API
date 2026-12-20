@@ -10,10 +10,14 @@ from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from apps.audit.models.audit_event import AuditEvent
-from apps.billing import enforcement, payments
+from apps.billing import enforcement, nfse, payments
 from apps.billing.choices import DELINQUENT_STATUSES, SubscriptionStatusChoices
 from apps.billing.entitlements import AUDIT_RETENTION_DAYS, value
-from apps.billing.exceptions import GatewayUnavailableError, UnknownGatewayPayment
+from apps.billing.exceptions import (
+    GatewayUnavailableError,
+    UnknownGatewayNfse,
+    UnknownGatewayPayment,
+)
 from apps.billing.gateways import get_gateway
 from apps.billing.gateways.base import GatewayError, GatewayRejected
 from apps.billing.models.gateway_event import GatewayEvent
@@ -69,7 +73,26 @@ PAYMENT_EVENTS = frozenset(
         'PAYMENT_AWAITING_CHARGEBACK_REVERSAL',
     }
 )
+NFSE_EVENTS = frozenset(
+    {
+        'INVOICE_CREATED',
+        'INVOICE_UPDATED',
+        'INVOICE_SYNCHRONIZED',
+        'INVOICE_AUTHORIZED',
+        'INVOICE_PROCESSING_CANCELLATION',
+        'INVOICE_CANCELED',
+        'INVOICE_CANCELLATION_DENIED',
+        'INVOICE_ERROR',
+    }
+)
 RECONCILE_WINDOW_DAYS = 40
+
+
+def _apply_event(event: GatewayEvent) -> None:
+    if event.event_type in PAYMENT_EVENTS and event.payment_id:
+        payments.sync_invoice(event.payment_id)
+    elif event.event_type in NFSE_EVENTS and event.nfse_id:
+        nfse.sync_nfse(event.nfse_id)
 
 
 @shared_task(
@@ -86,26 +109,26 @@ def process_gateway_event(self, event_pk: int):
             return
         event.attempts += 1
         event.save(update_fields=['attempts'])
-    if event.event_type in PAYMENT_EVENTS and event.payment_id:
-        try:
-            payments.sync_invoice(event.payment_id)
-        except UnknownGatewayPayment:
-            GatewayEvent.objects.filter(pk=event_pk).update(
-                error='unknown payment', processed_at=timezone.now()
-            )
-            logger.warning('billing.event_failed', extra={'event_id': event.event_id})
-            return
-        except GatewayRejected as error:
-            GatewayEvent.objects.filter(pk=event_pk).update(error=str(error))
-            logger.warning('billing.event_failed', extra={'event_id': event.event_id})
-            return
-        except GatewayError as error:
-            GatewayEvent.objects.filter(pk=event_pk).update(error=str(error))
-            logger.warning(
-                'billing.event_failed',
-                extra={'event_id': event.event_id, 'attempts': event.attempts},
-            )
-            raise
+    try:
+        _apply_event(event)
+    except (UnknownGatewayPayment, UnknownGatewayNfse) as error:
+        known = 'payment' if isinstance(error, UnknownGatewayPayment) else 'NFS-e'
+        GatewayEvent.objects.filter(pk=event_pk).update(
+            error=f'unknown {known}', processed_at=timezone.now()
+        )
+        logger.warning('billing.event_failed', extra={'event_id': event.event_id})
+        return
+    except GatewayRejected as error:
+        GatewayEvent.objects.filter(pk=event_pk).update(error=str(error))
+        logger.warning('billing.event_failed', extra={'event_id': event.event_id})
+        return
+    except GatewayError as error:
+        GatewayEvent.objects.filter(pk=event_pk).update(error=str(error))
+        logger.warning(
+            'billing.event_failed',
+            extra={'event_id': event.event_id, 'attempts': event.attempts},
+        )
+        raise
     GatewayEvent.objects.filter(pk=event_pk).update(
         processed_at=timezone.now(), error=''
     )
@@ -148,7 +171,21 @@ def reconcile() -> dict[str, int]:
 
 @shared_task(ignore_result=True)
 def reconcile_invoices():
-    return reconcile()
+    result = reconcile()
+    nfse.reconcile()
+    for pk in GatewayEvent.objects.stalled(NFSE_EVENTS).values_list('pk', flat=True):
+        process_gateway_event.delay(pk)
+    return result
+
+
+@shared_task(
+    autoretry_for=(GatewayError,),
+    retry_backoff=True,
+    max_retries=5,
+    ignore_result=True,
+)
+def issue_nfse(invoice_pk: int):
+    return nfse.issue_nfse(invoice_pk)
 
 
 @shared_task(ignore_result=True)

@@ -36,9 +36,12 @@ class GatewayEvent(models.Model):
 
     @property
     def payment_id(self) -> str:
-        payment = (
-            self.payload.get('payment') if isinstance(self.payload, dict) else None
-        )
-        if isinstance(payment, dict):
-            return str(payment.get('id') or '')
-        return ''
+        return self._object_id('payment')
+
+    @property
+    def nfse_id(self) -> str:
+        return self._object_id('invoice')
+
+    def _object_id(self, key: str) -> str:
+        found = self.payload.get(key) if isinstance(self.payload, dict) else None
+        return str(found.get('id') or '') if isinstance(found, dict) else ''

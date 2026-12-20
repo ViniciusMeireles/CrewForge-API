@@ -4,10 +4,12 @@ from rest_framework import serializers
 
 from apps.billing import entitlements
 from apps.billing.choices import (
+    ORGANIZATION_NFSE_CHOICES,
     BillingCycleChoices,
     BrazilStateChoices,
     ChangeKindChoices,
     CurrencyChoices,
+    NfseStatusChoices,
     SubscriptionStatusChoices,
     TaxIdKindChoices,
 )
@@ -215,9 +217,16 @@ class BillingProfileSerializer(serializers.ModelSerializer):
         return data
 
 
+class NfseSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=ORGANIZATION_NFSE_CHOICES, read_only=True)
+    number = serializers.CharField(read_only=True)
+    url = serializers.URLField(read_only=True, allow_null=True)
+
+
 class InvoiceSerializer(serializers.ModelSerializer):
     description = serializers.CharField(read_only=True)
     payment_url = serializers.SerializerMethodField()
+    nfse = serializers.SerializerMethodField()
 
     class Meta:
         model = Invoice
@@ -231,6 +240,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
             'paid_at',
             'status',
             'payment_url',
+            'nfse',
         ]
         read_only_fields = fields
 
@@ -238,6 +248,17 @@ class InvoiceSerializer(serializers.ModelSerializer):
         if not self.context.get('can_manage', False) or not obj.payment_url:
             return None
         return obj.payment_url
+
+    @extend_schema_field(NfseSerializer(allow_null=True))
+    def get_nfse(self, obj: Invoice) -> dict | None:
+        if not obj.nfse_status:
+            return None
+        failed = obj.nfse_status == NfseStatusChoices.FAILED
+        return {
+            'status': NfseStatusChoices.PROCESSING if failed else obj.nfse_status,
+            'number': '' if failed else obj.nfse_number,
+            'url': None if failed else obj.nfse_url or None,
+        }
 
 
 class ChangeResultSerializer(serializers.Serializer):

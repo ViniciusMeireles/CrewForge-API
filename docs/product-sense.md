@@ -117,6 +117,12 @@ once. Paying restores access at once; the Owner can also cancel with immediate e
 `Subscription.status`, apart from the platform's manual suspension (`Organization.status`), which always prevails. The rules are
 one pure function (`apps/billing/delinquency.py`); `apps/billing/enforcement.py` answers what applies now.
 
+### NFS-e
+
+Every Invoice paid while `BILLING_NFSE_ENABLED` is on gets one fiscal document (NFS-e) issued through the gateway
+(`apps/billing/nfse.py`). The Invoice mirrors its status, number and link. Canceling or reissuing it happens in the Asaas
+dashboard, and a replacement issued there is adopted.
+
 ### Payments: Invoice / Billing Profile / Gateway Event
 
 Paid Plans are charged through a payment gateway (Asaas) behind an interface (`apps/billing/gateways/`, ADR-014). The

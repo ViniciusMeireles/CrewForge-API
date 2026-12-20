@@ -15,13 +15,16 @@ from apps.billing.choices import (
     BillingCycleChoices,
     GatewayChoices,
     InvoiceStatusChoices,
+    NfseStatusChoices,
 )
 from apps.billing.gateways.base import (
     CustomerData,
     GatewayError,
+    GatewayNfse,
     GatewayPayment,
     GatewayRejected,
     GatewayWebhook,
+    preferred_nfse,
 )
 
 logger = logging.getLogger(__name__)
@@ -45,6 +48,14 @@ STATUSES = {
     'CHARGEBACK_REQUESTED': InvoiceStatusChoices.OVERDUE,
     'CHARGEBACK_DISPUTE': InvoiceStatusChoices.OVERDUE,
     'AWAITING_CHARGEBACK_REVERSAL': InvoiceStatusChoices.PAID,
+}
+NFSE_STATUSES = {
+    'SCHEDULED': NfseStatusChoices.PROCESSING,
+    'AUTHORIZED': NfseStatusChoices.AUTHORIZED,
+    'PROCESSING_CANCELLATION': NfseStatusChoices.AUTHORIZED,
+    'CANCELLATION_DENIED': NfseStatusChoices.AUTHORIZED,
+    'CANCELED': NfseStatusChoices.CANCELED,
+    'ERROR': NfseStatusChoices.FAILED,
 }
 DISPUTED_STATUSES = frozenset({'CHARGEBACK_REQUESTED', 'CHARGEBACK_DISPUTE'})
 
@@ -95,6 +106,27 @@ def _payment(data: dict) -> GatewayPayment:
     )
 
 
+def _nfse(data: dict) -> GatewayNfse:
+    status = NFSE_STATUSES.get(str(data.get('status')), NfseStatusChoices.PROCESSING)
+    failed = status == NfseStatusChoices.FAILED
+    return GatewayNfse(
+        id=str(data['id']),
+        payment_id=str(data.get('payment') or ''),
+        status=status,
+        number=str(data.get('number') or ''),
+        url=str(data.get('pdfUrl') or ''),
+        error=str(data.get('statusDescription') or '') if failed else '',
+    )
+
+
+def _refusal_reason(raw: bytes) -> str:
+    try:
+        errors = json.loads(raw).get('errors') or []
+        return ' '.join(str(error['description']) for error in errors)
+    except ValueError, AttributeError, KeyError, TypeError:
+        return ''
+
+
 class AsaasGateway:
     name = GatewayChoices.ASAAS
 
@@ -142,7 +174,9 @@ class AsaasGateway:
         if status == HTTPStatus.NOT_FOUND and method in ('GET', 'DELETE'):
             return {}
         if HTTPStatus.BAD_REQUEST <= status < HTTPStatus.INTERNAL_SERVER_ERROR:
-            raise GatewayRejected(f'{operation} {status}')
+            raise GatewayRejected(
+                f'{operation} {status}', status=status, reason=_refusal_reason(raw)
+            )
         if status >= HTTPStatus.INTERNAL_SERVER_ERROR:
             raise GatewayError(f'{operation} {status}')
         return json.loads(raw) if raw else {}
@@ -251,6 +285,43 @@ class AsaasGateway:
         data = self._request('GET', f'/v3/payments/{quote(payment_id)}')
         return _payment(data) if data.get('id') else None
 
+    def find_nfse(self, payment_id: str) -> GatewayNfse | None:
+        data = self._request(
+            'GET', f'/v3/invoices?payment={quote(payment_id)}&limit=100'
+        )
+        return preferred_nfse([_nfse(item) for item in data.get('data') or []])
+
+    def create_nfse(
+        self,
+        *,
+        payment_id: str,
+        value: Decimal,
+        effective_date: date,
+        observations: str,
+        external_reference: str,
+    ) -> GatewayNfse:
+        body = {
+            'payment': payment_id,
+            'serviceDescription': settings.ASAAS_NFSE_SERVICE_DESCRIPTION,
+            'observations': observations,
+            'externalReference': external_reference,
+            'value': str(value),
+            'deductions': 0,
+            'effectiveDate': effective_date.isoformat(),
+            'municipalServiceName': settings.ASAAS_NFSE_SERVICE_NAME,
+            'updatePayment': False,
+            'taxes': settings.ASAAS_NFSE_TAXES,
+        }
+        if settings.ASAAS_NFSE_SERVICE_ID:
+            body['municipalServiceId'] = settings.ASAAS_NFSE_SERVICE_ID
+        else:
+            body['municipalServiceCode'] = settings.ASAAS_NFSE_SERVICE_CODE
+        return _nfse(self._request('POST', '/v3/invoices', body))
+
+    def get_nfse(self, nfse_id: str) -> GatewayNfse | None:
+        data = self._request('GET', f'/v3/invoices/{quote(nfse_id)}')
+        return _nfse(data) if data.get('id') else None
+
     def parse_webhook(self, body: dict) -> GatewayWebhook | None:
         event_id = body.get('id')
         event_type = body.get('event')
@@ -258,8 +329,11 @@ class AsaasGateway:
             return None
         payment = body.get('payment')
         payment_id = payment.get('id', '') if isinstance(payment, dict) else ''
+        nfse = body.get('invoice')
+        nfse_id = nfse.get('id', '') if isinstance(nfse, dict) else ''
         return GatewayWebhook(
             event_id=str(event_id),
             event_type=str(event_type),
             payment_id=str(payment_id),
+            nfse_id=str(nfse_id),
         )

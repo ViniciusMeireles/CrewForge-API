@@ -9,6 +9,7 @@ from apps.billing.choices import (
     GatewayChoices,
     InvoiceKindChoices,
     InvoiceStatusChoices,
+    NfseStatusChoices,
 )
 from apps.billing.managers import InvoiceQuerySet
 from apps.generics.models.abstracts import BaseModel
@@ -59,6 +60,17 @@ class Invoice(BaseModel):
         null=True, blank=True, verbose_name=_('Period end')
     )
     disputed_at = models.DateField(null=True, blank=True, verbose_name=_('Disputed at'))
+    nfse_status = models.CharField(
+        max_length=20,
+        choices=NfseStatusChoices.choices,
+        blank=True,
+        default='',
+        verbose_name=_('NFS-e status'),
+    )
+    nfse_gateway_id = models.CharField(
+        max_length=64, blank=True, default='', verbose_name=_('NFS-e gateway id')
+    )
+    nfse_error = models.TextField(blank=True, default='', verbose_name=_('NFS-e error'))
     nfse_number = models.CharField(
         max_length=50, blank=True, default='', verbose_name=_('NFS-e number')
     )
@@ -79,6 +91,11 @@ class Invoice(BaseModel):
             models.CheckConstraint(
                 condition=Q(amount__gt=Decimal('0')),
                 name='billing_invoice_amount_positive',
+            ),
+            models.UniqueConstraint(
+                fields=['gateway', 'nfse_gateway_id'],
+                condition=~Q(nfse_gateway_id=''),
+                name='billing_invoice_unique_nfse',
             ),
         ]
         indexes = [
