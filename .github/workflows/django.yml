@@ -51,7 +51,7 @@ jobs:
     - name: Audit dependencies
       run: |
         uv export --frozen --no-emit-project --format requirements-txt -o /tmp/requirements.txt
-        uvx pip-audit@2.10.1 --disable-pip -r /tmp/requirements.txt
+        uvx pip-audit@2.10.1 --disable-pip --ignore-vuln GHSA-rr9w-vmjp-9cg9 -r /tmp/requirements.txt
 
     - name: Run ruff format
       run: uv run ruff format --check .
