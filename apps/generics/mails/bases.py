@@ -7,9 +7,10 @@ from django.conf import settings
 from django.core.files.storage import default_storage
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
-from django.utils.html import strip_tags
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import TemplateView
+
+from apps.generics.mails.text import html_to_text
 
 
 class TemplateNotDefinedException(ValueError):
@@ -234,7 +235,7 @@ class EmailBase:
             template_name=self.get_template_name(),
             context=self.get_context_data(),
         )
-        text_content = strip_tags(html_content)
+        text_content = html_to_text(html_content)
         msg = EmailMultiAlternatives(
             subject=self.get_subject(),
             body=text_content,
