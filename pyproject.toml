@@ -199,6 +199,7 @@ omit = [
     "config/settings/local.py",
     "config/settings/production.py",
     "manage.py",
+    "scripts/*",
     "wsgi.py",
     "asgi.py"
 ]

@@ -79,6 +79,17 @@ you refactor it, and never add one.
 **Architecture.** `apps/generics/tests/test_architecture.py` fails on a module-level import cycle or a `models/__init__.py`
 that discovers files.
 
+**Dependency audit.** `make check` and CI export the locked requirements and run `pip-audit`; any known advisory fails
+the build. An advisory is fixed in the same pull request by raising the package in `uv.lock` and its floor in
+`pyproject.toml`. When no fixed release exists yet, the advisory goes into `--ignore-vuln` in both the `Makefile` and
+`.github/workflows/django.yml`, with an entry in the [tech debt tracker](./exec-plans/tech-debt-tracker.md) that says
+when to drop it. Today: GHSA-rr9w-vmjp-9cg9 (Pillow `ImageMath`, TD-005).
+
+**Upgrades.** `make l_uv_upgrade` (or `make uv_upgrade` in Docker) upgrades `uv.lock`, then
+`scripts/pin_dependency_floors.py` writes each locked version as the `>=` floor in `pyproject.toml`, keeping upper
+bounds such as Django's `<5.3`. Python is pinned in `.python-version` and in the `Dockerfile` image, and the uv version
+in the `Dockerfile`; change them together.
+
 ### Pre-Merge Requirements
 
 Every change must pass these checks before merge:
