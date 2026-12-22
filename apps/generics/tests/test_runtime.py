@@ -76,12 +76,19 @@ class StartupScriptsTestCase(SimpleTestCase):
     def test_image_static_root_is_writable_by_the_app_user(self):
         dockerfile = (PROJECT / 'Dockerfile').read_text()
         self.assertRegex(
-            dockerfile, r'chown -R \$\{USER_NAME\}:\$\{USER_NAME\} [^\n]*/staticfiles'
+            dockerfile,
+            r'chown (-R )?\$\{USER_NAME\}:\$\{USER_NAME\} [^\n]*/staticfiles',
+        )
+        self.assertLess(
+            dockerfile.index('USER ${USER_NAME}'),
+            dockerfile.index('python manage.py collectstatic --noinput'),
         )
 
     def test_image_ships_static_files_and_catalogs(self):
         dockerfile = (PROJECT / 'Dockerfile').read_text()
-        self.assertIn('ENV STATIC_ROOT=/staticfiles', dockerfile)
+        self.assertRegex(
+            dockerfile, r'ENV (?:[^\n]*\\\n)*\s*STATIC_ROOT=/staticfiles\n'
+        )
         self.assertIn('python manage.py collectstatic --noinput', dockerfile)
         self.assertIn('msgfmt', dockerfile)
 
