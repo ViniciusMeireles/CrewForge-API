@@ -41,8 +41,8 @@ uv_add:  ## Add a new library to the uv project
 	fi
 	docker compose exec django_api uv add $$lib
 
-uv_upgrade:  ## Upgrade all libraries in the uv project
-	docker compose exec django_api uv sync --upgrade
+uv_upgrade:  ## Upgrade all libraries and write the locked versions as pyproject floors
+	docker compose exec django_api sh -c 'uv lock --upgrade && uv run python scripts/pin_dependency_floors.py && uv lock && uv sync'
 
 
 ##@ Celery
@@ -100,8 +100,11 @@ precommit: format_code spectacular test  ## Run code formatting and tests
 
 ##@ Local venv development
 
-l_uv_upgrade:  ## Upgrade all libraries in the uv project
-	uv sync --upgrade
+l_uv_upgrade:  ## Upgrade all libraries and write the locked versions as pyproject floors
+	uv lock --upgrade
+	uv run python scripts/pin_dependency_floors.py
+	uv lock
+	uv sync
 
 l_makemigrations:  ## Make migrations for the Django project
 	POSTGRES_HOST=localhost uv run python manage.py makemigrations
@@ -145,7 +148,7 @@ l_test_parallel_nocov: l_compilemessages  ## Run tests in parallel without cover
 
 check: l_compilemessages  ## Run every quality check of CI
 	uv export --frozen --no-emit-project --format requirements-txt -o /tmp/crewforge-requirements.txt
-	uvx pip-audit@2.10.1 --disable-pip -r /tmp/crewforge-requirements.txt
+	uvx pip-audit@2.10.1 --disable-pip --ignore-vuln GHSA-rr9w-vmjp-9cg9 -r /tmp/crewforge-requirements.txt
 	uv run ruff format --check .
 	uv run ruff check .
 	uv run mypy apps config

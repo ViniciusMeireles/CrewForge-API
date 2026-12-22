@@ -25,8 +25,7 @@ Known technical debt, prioritized by impact and effort.
 
 | ID | Description | Priority | Effort | Identified | Module | PR/Issue |
 |----|-------------|----------|--------|------------|--------|----------|
-
-_No active debt._
+| TD-005 | `pip-audit` ignores GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940, Pillow `ImageMath` integer division/modulo DoS) in `Makefile` and `django.yml`: Pillow 13.0.0 is the latest release and has no fix. The code does not use `ImageMath`. When a fixed Pillow ships, raise the `pillow` floor in `pyproject.toml` and drop `--ignore-vuln` | high | xs | 2026-12-22 | dependencies | [#111](https://github.com/ViniciusMeireles/CrewForge-API/pull/111) |
 
 ---
 
