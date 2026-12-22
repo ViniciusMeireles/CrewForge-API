@@ -1,4 +1,4 @@
-FROM python:3.14.10-slim
+FROM python:3.14.11-slim
 LABEL authors="Vinicius Meireles"
 ARG USER_NAME=app_user
 ARG USER_ID=1000
@@ -11,7 +11,7 @@ RUN apt-get update \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/
 
-COPY --from=ghcr.io/astral-sh/uv:0.12.3 /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /uvx /bin/
 
 WORKDIR /app
 
