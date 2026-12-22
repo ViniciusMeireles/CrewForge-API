@@ -38,9 +38,10 @@ def pin(lines: list[str], versions: dict[str, str]) -> list[str]:
             continue
         prefix, name, extras, spec, suffix = match.groups()
         version = versions.get(canonical(name))
-        if version is None or not FLOOR.search(spec):
+        constraint, marker_sep, marker = spec.partition(';')
+        if version is None or not FLOOR.search(constraint):
             continue
-        new_spec = FLOOR.sub(f'>={version}', spec, count=1)
+        new_spec = FLOOR.sub(f'>={version}', constraint, count=1) + marker_sep + marker
         if new_spec != spec:
             lines[index] = f'{prefix}{name}{extras or ""}{new_spec}{suffix}'
             changes.append(f'{name}: {spec} -> {new_spec}')
