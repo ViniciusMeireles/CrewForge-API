@@ -21,6 +21,8 @@ organizational hierarchy support.
   - [Endpoint Structure](#endpoint-structure-satellite)
     - [Accounts Module](#accounts-module-busts_in_silhouette)
     - [Teams Module](#teams-module-jigsaw)
+    - [Dashboard, Audit and Billing Modules](#dashboard-audit-and-billing-modules-bar_chart)
+    - [Platform Module](#platform-module-shield)
     - [Authentication Module](#authentication-module-key)
 - [Stack](#stack-hammer_and_wrench)
 - [Installation](#installation-inbox_tray)
@@ -33,10 +35,10 @@ organizational hierarchy support.
 
 
 ## Overview :open_book:
-CrewForge is a robust RESTful API service designed to handle complex organizational 
-structures, team management, and user permissions. It provides a complete solution for 
-managing organizations, teams, members, and invitations with role-based access control 
-and secure authentication mechanisms.
+CrewForge is the base for multi-tenant SaaS products: a RESTful API where each organization is a tenant. It
+provides organizations, teams, members and invitations with role-based access control and secure authentication,
+plus the foundations every product needs: plans, limits and payments, an audit trail, object storage for files and
+a platform panel for staff. Products are built on top of it and reuse these modules.
 
 
 ## Key Features :sparkles:
@@ -48,6 +50,10 @@ and secure authentication mechanisms.
 - :crown: **Role-Based Access Control**: Four-tier role system (Owner, Admin, Manager, Member) with hierarchical permissions.
 - :mag: **Comprehensive Filtering**: Advanced query parameter support for searching and filtering across all resources.
 - :file_folder: **File Storage**: Secure file upload and download with role-based access control (Owner, Owners Org, Admins Org, Managers Org, Members Org, Public).
+- :cloud: **Object Storage**: File content on local disk or S3-compatible buckets (Cloudflare R2 in production, MinIO locally), served through short-lived signed URLs ([ADR-015](../docs/adr/015-object-storage.md)).
+- :scroll: **Audit Trail**: Append-only record of write and security events, per organization and per account.
+- :credit_card: **Plans and Billing**: Plans with limits, trials, subscriptions, delinquency and payments by Pix, boleto or card through Asaas, behind a gateway interface.
+- :shield: **Platform Panel**: Staff-only area to manage organizations, users, plans and audit events across tenants.
 - :framed_picture: **Organization Images**: Profile images with typed variants (logo, cover, favicon, og_image, logo_horizontal, logo_vertical, logo_dark, logo_light) per organization.
 - :books: **Comprehensive API Documentation**: Auto-generated Swagger documentation for easy API exploration and testing.
 
@@ -102,6 +108,14 @@ Additional authentication-related actions:
 #### Teams Module :jigsaw:
 - :jigsaw: `/api/teams/teams/` -  Team management within organizations.
 - :link: `/api/teams/team-members/` - Team membership management.
+
+#### Dashboard, Audit and Billing Modules :bar_chart:
+- :bar_chart: `/api/dashboard/overview/` - Organization overview.
+- :scroll: `/api/audit/events/` - Audit events of the organization and of the user's account.
+- :credit_card: `/api/billing/` - Plans, subscription, billing profile and invoices.
+
+#### Platform Module :shield:
+- :shield: `/api/platform/` - Staff-only panel: overview, organizations, users, plans and audit events.
 
 #### Authentication Module :key:
 - :closed_lock_with_key: `/api/auth/token/` - JWT token obtainment.
@@ -196,9 +210,13 @@ Interactive API documentation is available at `http://localhost:8000/api/schema/
 ## Project Structure :file_folder:
 ```
 CrewForge-API/
-├── apps/               # Django apps (accounts, teams, generics)
+├── apps/               # Django apps
 │   ├── accounts/       # Organizations, members, invitations, files
 │   ├── teams/          # Teams and team memberships
+│   ├── dashboard/      # Organization overview
+│   ├── audit/          # Audit trail
+│   ├── billing/        # Plans, subscriptions, payments
+│   ├── platform/       # Staff-only platform panel
 │   └── generics/       # Base models, managers, utilities
 ├── config/             # Django settings
 ├── docs/               # Documentation

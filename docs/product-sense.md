@@ -68,7 +68,7 @@ unit of permission checking.
 ### Role Hierarchy
 
 ```
-Owner   — full control, can modify any member, manage billing (future)
+Owner   — full control, can modify any member, manages billing
 Admin   — can manage members, invitations, teams
 Manager — can manage teams, limited member operations
 Member  — basic access, can update own record
@@ -89,8 +89,10 @@ expiry, acceptance status, and a 60-second email cooldown.
 ### StoredFile
 
 A file uploaded by a user. Files have granular access levels (`PUBLIC`,
-`OWNER`, `MEMBERS_ORGANIZATION`, etc.) via `StoredFileAccess` enum. Files
-provide absolute download URLs via `SELF_URL`.
+`OWNER`, `MEMBERS_ORGANIZATION`, etc.) via `StoredFileAccess` enum. Content
+lives on local disk or S3-compatible object storage. Download URLs point to the
+API (`SELF_URL`), which checks access and, on object storage, redirects to a
+short-lived signed URL or the public URL ([ADR-015](../../docs/adr/015-object-storage.md)).
 
 ### AuditEvent
 
@@ -184,14 +186,17 @@ module is imported (the first request's), not the request's. Use
 
 CrewForge is **not**:
 
-- A general-purpose SaaS multi-tenant platform
-- An OAuth/OpenID Connect provider
+- A finished end-user product: it is the base that SaaS products are built on, and product-specific features
+  belong to those products
+- An OAuth/OpenID Connect provider (consuming one, such as social login, is compatible)
 - A file storage service (StoredFiles are attachments of the domain; content lives on local disk or S3-compatible object storage, [ADR-015](../../docs/adr/015-object-storage.md))
 - A workflow engine or task scheduler
 - A real-time communication system (no WebSockets)
 
 CrewForge **is**:
 
+- A multi-tenant SaaS foundation: each Organization is a tenant, and new products reuse its accounts, access control,
+  plans, billing, audit trail and platform panel
 - A Django REST API for organization management
 - An invitation-based team management system
 - A file management layer with granular permissions
