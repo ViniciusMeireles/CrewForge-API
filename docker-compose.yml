@@ -138,7 +138,9 @@ services:
       timeout: 5s
       retries: 10
     networks:
-      - crew_forge_network
+      crew_forge_network:
+        aliases:
+          - object-storage
 
   object_storage_setup:
     image: chrislusf/seaweedfs:4.59
