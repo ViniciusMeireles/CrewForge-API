@@ -14,8 +14,8 @@
 
 ## Status
 
-- [x] Active
-- [ ] Completed
+- [ ] Active
+- [x] Completed
 - [ ] Cancelled
 
 ---
@@ -40,30 +40,30 @@ command, with local disk still available by configuration.
 
 ### Phase 1: Settings and routing storage
 
-- [ ] `django-storages[s3]`, settings, startup checks, `example.env`
-- [ ] `StoredFileStorage` with tests (`test_storage.py`)
+- [x] `django-storages[s3]`, settings, startup checks, `example.env`
+- [x] `StoredFileStorage` with tests (`test_storage.py`)
 
 ### Phase 2: Model and lifecycle
 
-- [ ] Area prefix, `file_url`, callable storage on `StoredFile.file` + state migration
-- [ ] Remove on replace / inactivate / `post_delete`; move on area change (`test_storage_lifecycle.py`)
+- [x] Area prefix, `file_url`, callable storage on `StoredFile.file` + state migration
+- [x] Remove on replace / inactivate / `post_delete`; move on area change (`test_storage_lifecycle.py`)
 
 ### Phase 3: Download endpoint
 
-- [ ] 302 in object mode, schema, role and tenancy matrix (`test_download.py`)
+- [x] 302 in object mode, schema, role and tenancy matrix (`test_download.py`)
 
 ### Phase 4: Migration command
 
-- [ ] `stored_files_migrate` with tests
+- [x] `stored_files_migrate` with tests
 
 ### Phase 5: Local stack and docs
 
-- [ ] MinIO in `docker-compose.yml`; frontend integration guide, product-sense, reliability; `AGENTS.md`
+- [x] SeaweedFS (MinIO images unavailable) in `docker-compose.yml`; frontend integration guide, product-sense, reliability; `AGENTS.md`
 
 ### Phase 6: Root follow-up (separate root PR)
 
-- [ ] MinIO in the root `docker-compose.e2e.yml`; e2e journeys with logos pass
-- [ ] `docs/deployment.md`: buckets, CORS, public domain with `nosniff`, versioning and lifecycle, migration and
+- [x] SeaweedFS (MinIO images unavailable) in the root `docker-compose.e2e.yml`; logo upload journey passes
+- [x] `docs/deployment.md`: buckets, CORS, public domain with `nosniff`, versioning and lifecycle, migration and
   rollback runbook
 
 ---
@@ -73,6 +73,7 @@ command, with local disk still available by configuration.
 | Date | Update |
 |------|--------|
 | 2026-12-23 | Plan created |
+| 2026-12-23 | Phases 1–5 merged (API PR #115); Phase 6 in the root, idempotent bucket setup |
 
 ---
 
@@ -88,10 +89,10 @@ command, with local disk still available by configuration.
 
 ## Done Criteria
 
-- [ ] Every row of `specs/object-storage/test-plan.md` written and passing (manual rows checked on MinIO)
-- [ ] Disk mode suite unchanged and passing
-- [ ] Tests pass (`make l_test`)
-- [ ] Lint passes (`make l_format_code`)
-- [ ] Type check passes (`make l_typecheck`)
-- [ ] Schema regenerated if API changed (`make l_spectacular`)
-- [ ] `docs/frontend-integration-guide.md` updated if request/response changed
+- [x] Every row of `specs/object-storage/test-plan.md` written and passing (manual rows checked on SeaweedFS)
+- [x] Disk mode suite unchanged and passing
+- [x] Tests pass (`make l_test`)
+- [x] Lint passes (`make l_format_code`)
+- [x] Type check passes (`make l_typecheck`)
+- [x] Schema regenerated if API changed (`make l_spectacular`)
+- [x] `docs/frontend-integration-guide.md` updated if request/response changed
