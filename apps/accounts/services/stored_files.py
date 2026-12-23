@@ -76,10 +76,11 @@ def content_disposition(stored_file: StoredFile, *, download: bool) -> str:
 def download_redirect_url(stored_file: StoredFile, *, download: bool) -> str:
     storage = stored_file_storage()
     name = stored_file.file.name
-    if name.startswith(STORED_FILE_PUBLIC_PREFIX):
+    disposition = content_disposition(stored_file, download=download)
+    if name.startswith(STORED_FILE_PUBLIC_PREFIX) and disposition.startswith('inline'):
         return storage.public_url(name)
     return storage.signed_url(
         name,
         content_type=stored_file.content_type or 'application/octet-stream',
-        disposition=content_disposition(stored_file, download=download),
+        disposition=disposition,
     )

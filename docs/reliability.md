@@ -213,6 +213,7 @@ StoredFile content goes to local disk or S3-compatible buckets (`STORED_FILE_STO
 | Object removal after soft-delete, hard delete or replacement fails | Logged as `stored_file.object_remove_failed` (UUID, key); the request succeeds and the object stays as an orphan |
 | Copy fails when the viewing permission crosses `PUBLIC` | Logged as `stored_file.object_move_failed`; the request fails and nothing is saved |
 | Incomplete object storage settings | `production.py` refuses to start, naming the missing setting |
+| A file stops being `PUBLIC` | The object moves to the private bucket; public objects are cached for at most 60 s (`Cache-Control: public, max-age=60`), so an edge cache may serve the old public URL for up to a minute |
 
 Removals run in `transaction.on_commit`, so a rolled-back request never deletes content. `manage.py stored_files_migrate --to=object|disk [--dry-run]` copies content between disk and buckets, verifies size and SHA-256, reports missing sources and orphans, never deletes from the source, and exits 1 on a verification failure.
 

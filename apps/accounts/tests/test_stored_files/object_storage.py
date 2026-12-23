@@ -28,7 +28,11 @@ class FakeBucket(InMemoryStorage):
         self.fail_delete = False
         self.fail_copy = False
         self.connection = SimpleNamespace(
-            meta=SimpleNamespace(client=SimpleNamespace(copy_object=self.copy_object))
+            meta=SimpleNamespace(
+                client=SimpleNamespace(
+                    copy_object=self.copy_object, head_object=self.head_object
+                )
+            )
         )
 
     def delete(self, name):
@@ -36,7 +40,11 @@ class FakeBucket(InMemoryStorage):
             raise OSError('delete refused')
         super().delete(name)
 
-    def copy_object(self, *, CopySource, Bucket, Key, MetadataDirective):
+    def head_object(self, *, Bucket, Key):
+        return {'ContentType': 'image/png'}
+
+    def copy_object(self, *, CopySource, Bucket, Key, MetadataDirective, **metadata):
+        self.last_copy_metadata = {'MetadataDirective': MetadataDirective, **metadata}
         source = self.buckets[CopySource['Bucket']]
         if source.fail_copy:
             raise OSError('copy refused')
@@ -62,9 +70,11 @@ def object_storage():
         storage.__dict__['public_storage'] = public
         storage.__dict__['private_storage'] = private
         storage.__dict__['signing_storage'] = private
+        storage.__dict__['public_signing_storage'] = public
         try:
             yield SimpleNamespace(public=public, private=private)
         finally:
             storage.__dict__.pop('public_storage', None)
             storage.__dict__.pop('private_storage', None)
             storage.__dict__.pop('signing_storage', None)
+            storage.__dict__.pop('public_signing_storage', None)

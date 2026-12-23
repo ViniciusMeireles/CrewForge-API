@@ -214,7 +214,10 @@ class StoredFileObjectDownloadTestCase(APITestCaseMixin, APITestCase):
 
     def test_object_mode_public_redirects_to_public_url_anonymously(self):
         stored_file = StoredFileFactory.create(
-            organization=self.organization, owner=self.owner_user, public=True
+            organization=self.organization,
+            owner=self.owner_user,
+            public=True,
+            file=SimpleUploadedFile('logo.png', PNG_SIGNATURE + b'data'),
         )
         self.client.logout()
         self.client.force_authenticate(user=None)

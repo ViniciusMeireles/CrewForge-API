@@ -722,7 +722,10 @@ Only raster images (PNG, JPEG, GIF, WebP) are served inline, and only when `down
 **Object storage** (`STORED_FILE_STORAGE=object`, [ADR-015](../../docs/adr/015-object-storage.md)): after the same permission and Organization checks, the endpoint answers **`302`** with `Cache-Control: no-store`:
 
 - private file → `Location` is a signed URL on the storage provider's S3 endpoint, valid for `STORED_FILE_SIGNED_URL_EXPIRY` seconds (300). The signature fixes `Content-Type` and the inline/attachment `Content-Disposition` by the rules above;
-- `PUBLIC` file → `Location` is its stable public URL on the files domain.
+- `PUBLIC` file shown inline (raster image, no `download=true`) → `Location` is its stable public URL on the files domain;
+- `PUBLIC` file as an attachment (`download=true` or a non-image type) → a signed URL on the public bucket with the attachment disposition.
+
+Public objects carry `Cache-Control: public, max-age=60`, so after a file stops being `PUBLIC` its old public URL may still answer from an edge cache for up to 60 seconds.
 
 A denied request still gets `404` and no URL. Browsers and `HttpClient` follow the redirect; the redirected request is cross-origin and carries no credentials (the signature is the authorization), so the buckets answer CORS for any origin. Non-browser clients must follow redirects. On local disk storage the endpoint keeps answering `200` with the content.
 

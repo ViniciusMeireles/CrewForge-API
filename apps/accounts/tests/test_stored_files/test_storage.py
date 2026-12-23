@@ -172,3 +172,61 @@ class SignedUrlTestCase(SimpleTestCase):
                 download_redirect_url(stored_file, download=False),
                 'https://files.test/public/stored/a.png',
             )
+
+
+class PublicObjectTestCase(SimpleTestCase):
+    def test_public_bucket_objects_get_short_cache_control(self):
+        storage = StoredFileStorage()
+        with override_settings(**OBJECT_SETTINGS):
+            self.assertEqual(
+                storage.public_storage.object_parameters,
+                {'CacheControl': 'public, max-age=60'},
+            )
+            self.assertEqual(storage.private_storage.object_parameters, {})
+
+    def test_copy_into_public_replaces_cache_control(self):
+        with object_storage() as buckets:
+            storage = stored_file_storage()
+            storage.save('private/a.png', ContentFile(b'png'))
+            storage.copy('private/a.png', 'public/a.png')
+            storage.save('public/b.png', ContentFile(b'png'))
+            storage.copy('public/b.png', 'private/b.png')
+        self.assertEqual(
+            buckets.public.last_copy_metadata,
+            {
+                'MetadataDirective': 'REPLACE',
+                'ContentType': 'image/png',
+                'CacheControl': 'public, max-age=60',
+            },
+        )
+        self.assertEqual(
+            buckets.private.last_copy_metadata, {'MetadataDirective': 'COPY'}
+        )
+
+    def stored_file(self, content_type):
+        stored_file = StoredFileFactory.build(
+            content_type=content_type, name='Logo.png', organization=None, owner=None
+        )
+        stored_file.file.name = 'public/stored/files/x/logo'
+        return stored_file
+
+    def test_public_download_flag_gets_signed_attachment(self):
+        with object_storage():
+            url = download_redirect_url(self.stored_file('image/png'), download=True)
+        query = parse_qs(urlsplit(url).query)
+        self.assertTrue(url.startswith('https://s3.test/public-bucket/public/'))
+        self.assertTrue(query['ResponseContentDisposition'][0].startswith('attachment'))
+
+    def test_public_non_inline_type_gets_signed_attachment(self):
+        with object_storage():
+            url = download_redirect_url(
+                self.stored_file('application/pdf'), download=False
+            )
+        query = parse_qs(urlsplit(url).query)
+        self.assertTrue(url.startswith('https://s3.test/public-bucket/'))
+        self.assertTrue(query['ResponseContentDisposition'][0].startswith('attachment'))
+
+    def test_public_inline_image_uses_public_url(self):
+        with object_storage():
+            url = download_redirect_url(self.stored_file('image/png'), download=False)
+        self.assertEqual(url, 'https://files.test/public/stored/files/x/logo')

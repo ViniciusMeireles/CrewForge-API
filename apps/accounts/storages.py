@@ -8,6 +8,7 @@ from django.utils.functional import cached_property
 from apps.accounts.consts import STORED_FILE_PUBLIC_PREFIX
 
 OBJECT_STORAGE = 'object'
+PUBLIC_CACHE_CONTROL = 'public, max-age=60'
 
 
 def is_public_name(name: str | None) -> bool:
@@ -15,7 +16,11 @@ def is_public_name(name: str | None) -> bool:
 
 
 def build_s3_storage(
-    bucket_name: str, *, signed: bool, endpoint_url: str | None = None
+    bucket_name: str,
+    *,
+    signed: bool,
+    endpoint_url: str | None = None,
+    object_parameters: dict | None = None,
 ):
     from storages.backends.s3 import S3Storage
 
@@ -31,6 +36,7 @@ def build_s3_storage(
         file_overwrite=False,
         querystring_auth=signed,
         querystring_expire=settings.STORED_FILE_SIGNED_URL_EXPIRY,
+        object_parameters=object_parameters or {},
     )
 
 
@@ -42,7 +48,11 @@ class StoredFileStorage(Storage):
 
     @cached_property
     def public_storage(self):
-        return build_s3_storage(settings.STORED_FILE_PUBLIC_BUCKET, signed=False)
+        return build_s3_storage(
+            settings.STORED_FILE_PUBLIC_BUCKET,
+            signed=False,
+            object_parameters={'CacheControl': PUBLIC_CACHE_CONTROL},
+        )
 
     @cached_property
     def private_storage(self):
@@ -50,12 +60,17 @@ class StoredFileStorage(Storage):
 
     @cached_property
     def signing_storage(self):
+        return self.build_signing_storage(settings.STORED_FILE_PRIVATE_BUCKET)
+
+    @cached_property
+    def public_signing_storage(self):
+        return self.build_signing_storage(settings.STORED_FILE_PUBLIC_BUCKET)
+
+    def build_signing_storage(self, bucket_name: str):
         endpoint = settings.STORED_FILE_S3_SIGNING_ENDPOINT_URL
-        if not endpoint:
+        if not endpoint and bucket_name == settings.STORED_FILE_PRIVATE_BUCKET:
             return self.private_storage
-        return build_s3_storage(
-            settings.STORED_FILE_PRIVATE_BUCKET, signed=True, endpoint_url=endpoint
-        )
+        return build_s3_storage(bucket_name, signed=True, endpoint_url=endpoint or None)
 
     @property
     def disk_storage(self):
@@ -99,7 +114,12 @@ class StoredFileStorage(Storage):
         return f'{settings.STORED_FILE_PUBLIC_BASE_URL.rstrip("/")}/{name}'
 
     def signed_url(self, name: str, *, content_type: str, disposition: str) -> str:
-        return self.signing_storage.url(
+        signer = (
+            self.public_signing_storage
+            if is_public_name(name)
+            else self.signing_storage
+        )
+        return signer.url(
             name,
             parameters={
                 'ResponseContentType': content_type,
@@ -112,11 +132,20 @@ class StoredFileStorage(Storage):
         if self.is_object_storage:
             source = self.backend_for(name)
             target = self.backend_for(new_name)
-            target.connection.meta.client.copy_object(
+            client = target.connection.meta.client
+            metadata: dict = {'MetadataDirective': 'COPY'}
+            if is_public_name(new_name):
+                head = client.head_object(Bucket=source.bucket_name, Key=name)
+                metadata = {
+                    'MetadataDirective': 'REPLACE',
+                    'ContentType': head.get('ContentType', 'application/octet-stream'),
+                    'CacheControl': PUBLIC_CACHE_CONTROL,
+                }
+            client.copy_object(
                 CopySource={'Bucket': source.bucket_name, 'Key': name},
                 Bucket=target.bucket_name,
                 Key=new_name,
-                MetadataDirective='COPY',
+                **metadata,
             )
             return new_name
         with self.disk_storage.open(name, 'rb') as content:
