@@ -151,8 +151,10 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - >
-        printf 's3.bucket.create -name %s\ns3.bucket.create -name %s\n' "$$PUBLIC_BUCKET" "$$PRIVATE_BUCKET"
-        | weed shell -master=object_storage:9333
+        for bucket in "$$PUBLIC_BUCKET" "$$PRIVATE_BUCKET"; do
+        out=$$(echo "s3.bucket.create -name $$bucket" | weed shell -master=object_storage:9333 2>&1)
+        || echo "$$out" | grep -q 'already exists' || { echo "$$out"; exit 1; };
+        done
     restart: "no"
     networks:
       - crew_forge_network
