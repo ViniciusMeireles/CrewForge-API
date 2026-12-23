@@ -217,7 +217,7 @@ class StoredFile(BaseModel):
     def save(self, *args, **kwargs):
         replaced_name = None
         if self.file and self._file_replaced():
-            replaced_name = self._loaded_file
+            replaced_name = getattr(self, '_loaded_file', None)
         elif self.file and self.pk and self._area_changed():
             move_to_area(self, area_for(self.viewing_permission))
         if self.file:
@@ -237,6 +237,4 @@ class StoredFile(BaseModel):
         super().save(*args, **kwargs)
         if replaced_name:
             remove_object_on_commit(replaced_name, uuid=self.uuid)
-        if self.file:
-            self._loaded_file = self.file.name
         self._loaded_file = self.file.name

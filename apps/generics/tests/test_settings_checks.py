@@ -86,12 +86,15 @@ class NfseSettingsTestCase(SimpleTestCase):
                 parse_nfse_taxes(value)
 
 
+TEST_ACCESS_SECRET = 'test-access'
+
+
 class StoredFileStorageSettingsTestCase(SimpleTestCase):
     def object_values(self, **overrides):
         values = {
             'STORED_FILE_S3_ENDPOINT_URL': 'https://s3.example.com',
             'STORED_FILE_S3_ACCESS_KEY_ID': 'key',
-            'STORED_FILE_S3_SECRET_ACCESS_KEY': 'secret',
+            'STORED_FILE_S3_SECRET_ACCESS_KEY': TEST_ACCESS_SECRET,
             'STORED_FILE_PUBLIC_BUCKET': 'public',
             'STORED_FILE_PRIVATE_BUCKET': 'private',
             'STORED_FILE_PUBLIC_BASE_URL': 'https://files.example.com',

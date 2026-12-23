@@ -8,11 +8,13 @@ from django.test import override_settings
 
 from apps.accounts.storages import stored_file_storage
 
+TEST_ACCESS_SECRET = 'test-access'
+
 OBJECT_SETTINGS = {
     'STORED_FILE_STORAGE': 'object',
     'STORED_FILE_S3_ENDPOINT_URL': 'https://s3.test',
     'STORED_FILE_S3_ACCESS_KEY_ID': 'key',
-    'STORED_FILE_S3_SECRET_ACCESS_KEY': 'secret',
+    'STORED_FILE_S3_SECRET_ACCESS_KEY': TEST_ACCESS_SECRET,
     'STORED_FILE_PUBLIC_BUCKET': 'public-bucket',
     'STORED_FILE_PRIVATE_BUCKET': 'private-bucket',
     'STORED_FILE_PUBLIC_BASE_URL': 'https://files.test',
@@ -51,7 +53,8 @@ class FakeBucket(InMemoryStorage):
         with source.open(CopySource['Key'], 'rb') as content:
             data = content.read()
         target = self.buckets[Bucket]
-        target.delete(Key) if target.exists(Key) else None
+        if target.exists(Key):
+            target.delete(Key)
         target.save(Key, ContentFile(data))
 
     def url(self, name, parameters=None, expire=None, http_method=None):
