@@ -729,7 +729,7 @@ Public objects carry `Cache-Control: public, max-age=60`, so after a file stops 
 
 A denied request still gets `404` and no URL. Browsers and `HttpClient` follow the redirect; the redirected request is cross-origin and carries no credentials (the signature is the authorization), so the buckets answer CORS for any origin. Non-browser clients must follow redirects. On local disk storage the endpoint keeps answering `200` with the content.
 
-`file_url` in StoredFile and organization image responses is the public URL for `PUBLIC` files on object storage, and the API download endpoint otherwise. Treat it as an opaque URL.
+`file_url` in StoredFile and organization image responses is the public URL for `PUBLIC` raster images on object storage, and the API download endpoint otherwise (so non-image files always go through the attachment rule). Treat it as an opaque URL.
 
 ### 12.3. Organization Images
 

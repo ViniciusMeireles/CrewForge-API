@@ -8,7 +8,7 @@ from rest_framework.test import APITestCase
 from apps.accounts.choices import StoredFileAccess
 from apps.accounts.factories.files import StoredFileFactory
 from apps.accounts.models.files import StoredFile
-from apps.accounts.tests.mixins import APITestCaseMixin
+from apps.accounts.tests.mixins import PNG_SIGNATURE, APITestCaseMixin
 from apps.accounts.tests.test_stored_files.object_storage import object_storage
 
 
@@ -17,6 +17,9 @@ class StoredFileLifecycleTestCase(APITestCaseMixin, APITestCase):
         self.organization = self.new_account()
         self.owner_user = self.organization.owner.user
         self.buckets = self.enterContext(object_storage())
+
+    def png(self):
+        return ContentFile(PNG_SIGNATURE + b'data', name='image.png')
 
     def create_file(self, **kwargs):
         return StoredFileFactory.create(
@@ -107,7 +110,7 @@ class StoredFileLifecycleTestCase(APITestCaseMixin, APITestCase):
         self.assertIn('stored_file.object_remove_failed', logs.output[0])
 
     def test_permission_change_moves_object(self):
-        stored_file = StoredFile.objects.get(pk=self.create_file().pk)
+        stored_file = StoredFile.objects.get(pk=self.create_file(file=self.png()).pk)
         private_name = stored_file.file.name
         with self.captureOnCommitCallbacks(execute=True):
             stored_file.viewing_permission = StoredFileAccess.PUBLIC
@@ -143,7 +146,7 @@ class StoredFileLifecycleTestCase(APITestCaseMixin, APITestCase):
         self.assertTrue(self.buckets.private.exists(name))
 
     def test_permission_change_through_api_moves_object(self):
-        stored_file = self.create_file()
+        stored_file = self.create_file(file=self.png())
         with self.captureOnCommitCallbacks(execute=True):
             response = self.client.patch(
                 reverse(
@@ -183,7 +186,7 @@ class StoredFileLifecycleTestCase(APITestCaseMixin, APITestCase):
 
     @override_settings(SELF_URL='http://api.test')
     def test_file_url_by_mode_and_area(self):
-        public = self.create_file(public=True)
+        public = self.create_file(public=True, file=self.png())
         private = self.create_file()
         self.assertEqual(public.file_url, f'https://files.test/{public.file.name}')
         self.assertEqual(public.public_url, public.file_url)
@@ -205,3 +208,20 @@ class StoredFileDiskModeUrlTestCase(APITestCaseMixin, APITestCase):
         self.assertTrue(
             stored_file.file_url.endswith(f'/stored-files/{stored_file.uuid}/file/')
         )
+
+
+class StoredFilePublicUrlTypeTestCase(APITestCaseMixin, APITestCase):
+    @override_settings(SELF_URL='http://api.test')
+    def test_public_non_image_keeps_api_download_url(self):
+        organization = self.new_account()
+        with object_storage():
+            pdf = StoredFileFactory.create(
+                organization=organization,
+                owner=organization.owner.user,
+                public=True,
+                file=ContentFile(b'%PDF-1.4 data', name='doc.pdf'),
+            )
+            self.assertTrue(pdf.file.name.startswith('public/'))
+            self.assertEqual(pdf.content_type, 'application/pdf')
+            self.assertIsNone(pdf.public_url)
+            self.assertTrue(pdf.file_url.endswith(f'/stored-files/{pdf.uuid}/file/'))

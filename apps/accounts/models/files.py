@@ -19,7 +19,7 @@ from apps.accounts.services.stored_files import (
     remove_object_on_commit,
 )
 from apps.accounts.storages import is_public_name, stored_file_storage
-from apps.accounts.utils.files import content_type_for
+from apps.accounts.utils.files import content_type_for, is_inline_content_type
 from apps.generics.models.abstracts import BaseModel
 
 
@@ -151,9 +151,13 @@ class StoredFile(BaseModel):
 
     @property
     def public_url(self) -> str | None:
-        """Return the public object URL when the file is public on object storage."""
+        """Return the public object URL of a public inline file on object storage."""
         storage = stored_file_storage()
-        if storage.is_object_storage and is_public_name(self.file.name):
+        if (
+            storage.is_object_storage
+            and is_public_name(self.file.name)
+            and is_inline_content_type(self.content_type)
+        ):
             return storage.public_url(self.file.name)
         return None
 
