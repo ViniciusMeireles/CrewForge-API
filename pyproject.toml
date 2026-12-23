@@ -11,6 +11,7 @@ dependencies = [
     "django-cors-headers>=4.9.0",
     "django-filter>=26.2",
     "django-nested-admin>=4.1.6",
+    "django-storages[s3]>=1.14.6",
     "djangorestframework>=3.18.3",
     "djangorestframework-simplejwt>=5.5.1",
     "drf-spectacular>=0.30.0",

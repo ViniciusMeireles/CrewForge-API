@@ -2580,7 +2580,9 @@ paths:
   /api/accounts/stored-files/{uuid}/file/:
     get:
       operationId: accounts_stored_files_file_retrieve
-      description: Return the content of the stored file.
+      description: Return the content of the stored file. With object storage, redirect
+        to a signed URL valid for a few minutes (private file) or to the public URL
+        (public file).
       summary: Download file
       parameters:
       - in: query
@@ -2608,7 +2610,10 @@ paths:
               schema:
                 type: string
                 format: byte
-          description: The file content.
+          description: The file content (local disk storage).
+        '302':
+          description: 'Object storage: the Location header holds the signed or public
+            URL.'
         '404':
           description: File not found.
   /api/accounts/users/me/:

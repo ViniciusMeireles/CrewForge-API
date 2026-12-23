@@ -4,7 +4,7 @@
 
 CrewForge is a Django REST API for organization-aware access control.
 
-- **Organizations**, **members**, **invitations**, **teams**, **files**, **audit trail**, **plans, limits and payments** (`apps/billing/`, [ADR-013](../docs/adr/013-plans-and-entitlements.md), [ADR-014](../docs/adr/014-payment-gateway.md))
+- **Organizations**, **members**, **invitations**, **teams**, **files** (local disk or S3-compatible buckets, [ADR-015](../docs/adr/015-object-storage.md)), **audit trail**, **plans, limits and payments** (`apps/billing/`, [ADR-013](../docs/adr/013-plans-and-entitlements.md), [ADR-014](../docs/adr/014-payment-gateway.md))
 - Organization context via session (`organization_id`) — JWT alone is NOT enough
 - Platform panel (`/api/platform/`, `apps/platform/`): staff-only, JWT + `User.platform_role`, the one exception to the Organization context ([ADR-009](../docs/adr/009-platform-access-outside-organization-context.md))
 - Role hierarchy: Owner > Admin > Manager > Member
@@ -15,7 +15,7 @@ See [`docs/product-sense.md`](./docs/product-sense.md) for domain model and desi
 
 ## Stack
 
-Python ≥3.14, Django, DRF, django-filter, simplejwt, drf-spectacular,
+Python ≥3.14, Django, DRF, django-filter, simplejwt, drf-spectacular, django-storages (S3),
 PostgreSQL, uv, Docker, Gunicorn, Ruff, pytest + factory-boy, gettext
 (`makemessages`/`compilemessages`; `make l_test` compiles `locale/pt_BR` first).
 

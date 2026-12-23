@@ -30,8 +30,9 @@ class StoredFileModelTestCase(APITestCase):
         self.assertIn('text/plain', path)
         self.assertTrue(path.endswith('.txt'))
         self.assertIn('stored/files/', path)
+        self.assertTrue(path.startswith('private/stored/files/'))
         parts = path.split('/')
-        self.assertEqual(len(parts), 8)
+        self.assertEqual(len(parts), 9)
 
     def test_upload_to_without_extension(self):
         instance = _upload_to_instance()

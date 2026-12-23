@@ -186,7 +186,7 @@ CrewForge is **not**:
 
 - A general-purpose SaaS multi-tenant platform
 - An OAuth/OpenID Connect provider
-- A file storage service (it uses local filesystem, not S3)
+- A file storage service (StoredFiles are attachments of the domain; content lives on local disk or S3-compatible object storage, [ADR-015](../../docs/adr/015-object-storage.md))
 - A workflow engine or task scheduler
 - A real-time communication system (no WebSockets)
 

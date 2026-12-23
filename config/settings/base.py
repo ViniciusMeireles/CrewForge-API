@@ -117,6 +117,9 @@ STORAGES = {
     'staticfiles': {
         'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
     },
+    'stored_files': {
+        'BACKEND': 'apps.accounts.storages.StoredFileStorage',
+    },
 }
 
 WSGI_APPLICATION = 'config.wsgi.application'
@@ -204,6 +207,24 @@ STATICFILES_DIRS = [
 
 MEDIA_URL = os.environ.get('MEDIA_URL', '/media/')
 MEDIA_ROOT = os.environ.get('MEDIA_ROOT')
+
+# StoredFile content (ADR-015): 'disk' (MEDIA_ROOT) or 'object' (S3-compatible buckets)
+STORED_FILE_STORAGE = os.environ.get('STORED_FILE_STORAGE', 'disk')
+STORED_FILE_S3_ENDPOINT_URL = os.environ.get('STORED_FILE_S3_ENDPOINT_URL', '')
+STORED_FILE_S3_SIGNING_ENDPOINT_URL = os.environ.get(
+    'STORED_FILE_S3_SIGNING_ENDPOINT_URL', ''
+)
+STORED_FILE_S3_REGION = os.environ.get('STORED_FILE_S3_REGION', 'auto')
+STORED_FILE_S3_ACCESS_KEY_ID = os.environ.get('STORED_FILE_S3_ACCESS_KEY_ID', '')
+STORED_FILE_S3_SECRET_ACCESS_KEY = os.environ.get(
+    'STORED_FILE_S3_SECRET_ACCESS_KEY', ''
+)
+STORED_FILE_PUBLIC_BUCKET = os.environ.get('STORED_FILE_PUBLIC_BUCKET', '')
+STORED_FILE_PRIVATE_BUCKET = os.environ.get('STORED_FILE_PRIVATE_BUCKET', '')
+STORED_FILE_PUBLIC_BASE_URL = os.environ.get('STORED_FILE_PUBLIC_BASE_URL', '')
+STORED_FILE_SIGNED_URL_EXPIRY = int(
+    os.environ.get('STORED_FILE_SIGNED_URL_EXPIRY', '300')
+)
 
 STORED_FILE_MAX_SIZE = int(
     os.environ.get('STORED_FILE_MAX_SIZE', str(10 * 1024 * 1024))

@@ -12,7 +12,14 @@ from rest_framework.reverse import reverse
 
 from apps.accounts.choices import StoredFileAccess
 from apps.accounts.managers.files import StoredFileManager
-from apps.accounts.utils.files import content_type_for
+from apps.accounts.services.stored_files import (
+    AREA_PREFIXES,
+    area_for,
+    move_to_area,
+    remove_object_on_commit,
+)
+from apps.accounts.storages import is_public_name, stored_file_storage
+from apps.accounts.utils.files import content_type_for, is_inline_content_type
 from apps.generics.models.abstracts import BaseModel
 
 
@@ -24,6 +31,7 @@ def upload_to_storage_files(instance, filename):
     if '.' in filename:
         new_filename += os.path.splitext(filename)[1]
     return (
+        f'{area_for(getattr(instance, "viewing_permission", None))}'
         f'stored/files/{content_type}/'
         f'{current_date.strftime("%Y")}/'
         f'{current_date.strftime("%m")}/'
@@ -43,6 +51,7 @@ class StoredFile(BaseModel):
     )
     file = models.FileField(
         upload_to=upload_to_storage_files,
+        storage=stored_file_storage,
         max_length=255,
         verbose_name=_('File'),
         help_text=_('File to be stored'),
@@ -141,8 +150,22 @@ class StoredFile(BaseModel):
             return None
 
     @property
+    def public_url(self) -> str | None:
+        """Return the public object URL of a public inline file on object storage."""
+        storage = stored_file_storage()
+        if (
+            storage.is_object_storage
+            and is_public_name(self.file.name)
+            and is_inline_content_type(self.content_type)
+        ):
+            return storage.public_url(self.file.name)
+        return None
+
+    @property
     def file_url(self) -> str | None:
         """Return the absolute URL to download the file."""
+        if public_url := self.public_url:
+            return public_url
         if not settings.SELF_URL:
             return None
         base = settings.SELF_URL.rstrip('/') + '/'
@@ -182,7 +205,21 @@ class StoredFile(BaseModel):
         loaded_file = getattr(self, '_loaded_file', None)
         return loaded_file is not None and self.file.name != loaded_file
 
+    def _area_changed(self) -> bool:
+        name = self.file.name or ''
+        area = area_for(self.viewing_permission)
+        return name.startswith(AREA_PREFIXES) and not name.startswith(area)
+
+    def inactivate(self):
+        super().inactivate()
+        remove_object_on_commit(self.file.name, uuid=self.uuid)
+
     def save(self, *args, **kwargs):
+        replaced_name = None
+        if self.file and self._file_replaced():
+            replaced_name = getattr(self, '_loaded_file', None)
+        elif self.file and self.pk and self._area_changed():
+            move_to_area(self, area_for(self.viewing_permission))
         if self.file:
             if not self.original_name:
                 self.original_name = self.file.name.split('/')[-1]
@@ -198,4 +235,6 @@ class StoredFile(BaseModel):
                 self.size = size
 
         super().save(*args, **kwargs)
+        if replaced_name:
+            remove_object_on_commit(replaced_name, uuid=self.uuid)
         self._loaded_file = self.file.name

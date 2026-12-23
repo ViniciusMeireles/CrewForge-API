@@ -62,6 +62,8 @@ class StoredFileListModelSerializer(
         read_only_fields = _fields
 
     def get_file_url(self, instance) -> str | None:
+        if public_url := instance.public_url:
+            return public_url
         request = self.context.get('request')
         if not request:
             return None

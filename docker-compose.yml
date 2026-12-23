@@ -115,6 +115,48 @@ services:
     networks:
       - crew_forge_network
 
+  object_storage:
+    image: chrislusf/seaweedfs:4.59
+    environment:
+      S3_ACCESS_KEY: ${STORED_FILE_S3_ACCESS_KEY_ID:-crewforge}
+      S3_SECRET_KEY: ${STORED_FILE_S3_SECRET_ACCESS_KEY:-crewforge-secret}
+      PUBLIC_BUCKET: ${STORED_FILE_PUBLIC_BUCKET:-crewforge-public}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        printf '{"identities":[{"name":"crewforge","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","List","Tagging","Write"]},{"name":"anonymous","actions":["Read:%s"]}]}'
+        "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY" "$$PUBLIC_BUCKET" > /tmp/s3.json &&
+        exec weed server -dir=/data -ip=object_storage -ip.bind=0.0.0.0 -master.volumeSizeLimitMB=64
+        -s3 -s3.port=8333 -s3.config=/tmp/s3.json
+    volumes:
+      - object_storage_data_crew_forge:/data
+    ports:
+      - "127.0.0.1:8333:8333"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - crew_forge_network
+
+  object_storage_setup:
+    image: chrislusf/seaweedfs:4.59
+    depends_on:
+      object_storage:
+        condition: service_healthy
+    environment:
+      PUBLIC_BUCKET: ${STORED_FILE_PUBLIC_BUCKET:-crewforge-public}
+      PRIVATE_BUCKET: ${STORED_FILE_PRIVATE_BUCKET:-crewforge-private}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        printf 's3.bucket.create -name %s\ns3.bucket.create -name %s\n' "$$PUBLIC_BUCKET" "$$PRIVATE_BUCKET"
+        | weed shell -master=object_storage:9333
+    restart: "no"
+    networks:
+      - crew_forge_network
+
   mailpit:
     image: axllent/mailpit:v1.35
     container_name: mailpit
@@ -135,6 +177,8 @@ services:
 volumes:
   postgres_data_crew_forge_pg18:
     name: postgres_data_crew_forge_pg18
+  object_storage_data_crew_forge:
+    name: object_storage_data_crew_forge
 
 networks:
   crew_forge_network:
