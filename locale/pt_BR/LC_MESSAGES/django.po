@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CrewForge API\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 06:25+0000\n"
+"POT-Creation-Date: 2026-12-23 17:32+0000\n"
 "PO-Revision-Date: 2026-10-08 22:30+0000\n"
 "Last-Translator: CrewForge Dev <dev@crewforge.local>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -29,7 +29,7 @@ msgid "Your session has ended. Sign in again."
 msgstr "Sua sessão terminou. Entre novamente."
 
 #: apps/accounts/choices.py:12 apps/accounts/choices.py:63
-#: apps/accounts/models/files.py:92 apps/accounts/tests/test_i18n.py:63
+#: apps/accounts/models/files.py:101 apps/accounts/tests/test_i18n.py:63
 #: apps/accounts/tests/test_i18n.py:71 apps/audit/choices.py:194
 #: apps/teams/choices.py:6
 msgid "Owner"
@@ -345,7 +345,7 @@ msgstr ""
 "detalhes."
 
 #: apps/accounts/filters/organization_image.py:12
-#: apps/accounts/models/files.py:103 apps/accounts/models/invitation.py:66
+#: apps/accounts/models/files.py:112 apps/accounts/models/invitation.py:66
 #: apps/accounts/models/member.py:33 apps/accounts/models/organization.py:67
 #: apps/accounts/models/organization.py:104 apps/audit/models/audit_event.py:23
 #: apps/billing/models/billing_profile.py:26
@@ -358,84 +358,84 @@ msgstr "Organização"
 msgid "Filter by organization"
 msgstr "Filtrar por organização"
 
-#: apps/accounts/models/files.py:41
+#: apps/accounts/models/files.py:49
 msgid "UUID"
 msgstr "UUID"
 
-#: apps/accounts/models/files.py:42
+#: apps/accounts/models/files.py:50
 msgid "Unique identifier for the file"
 msgstr "Identificador único do arquivo"
 
-#: apps/accounts/models/files.py:47
+#: apps/accounts/models/files.py:56
 msgid "File"
 msgstr "Arquivo"
 
-#: apps/accounts/models/files.py:48
+#: apps/accounts/models/files.py:57
 msgid "File to be stored"
 msgstr "Arquivo a ser armazenado"
 
-#: apps/accounts/models/files.py:54 apps/accounts/models/organization.py:28
+#: apps/accounts/models/files.py:63 apps/accounts/models/organization.py:28
 #: apps/billing/models/plan.py:22 apps/teams/models/team.py:12
 msgid "Name"
 msgstr "Nome"
 
-#: apps/accounts/models/files.py:55
+#: apps/accounts/models/files.py:64
 msgid "Name of the file"
 msgstr "Nome do arquivo"
 
-#: apps/accounts/models/files.py:60
+#: apps/accounts/models/files.py:69
 msgid "Original Name"
 msgstr "Nome original"
 
-#: apps/accounts/models/files.py:61
+#: apps/accounts/models/files.py:70
 msgid "Original name of the file"
 msgstr "Nome original do arquivo"
 
-#: apps/accounts/models/files.py:65
+#: apps/accounts/models/files.py:74
 msgid "Content Type"
 msgstr "Tipo de conteúdo"
 
-#: apps/accounts/models/files.py:66
+#: apps/accounts/models/files.py:75
 msgid "Content type of the file"
 msgstr "Tipo de conteúdo do arquivo"
 
-#: apps/accounts/models/files.py:71
+#: apps/accounts/models/files.py:80
 msgid "Size"
 msgstr "Tamanho"
 
-#: apps/accounts/models/files.py:72
+#: apps/accounts/models/files.py:81
 msgid "Size of the file"
 msgstr "Tamanho do arquivo"
 
-#: apps/accounts/models/files.py:78
+#: apps/accounts/models/files.py:87
 msgid "Viewing Permission"
 msgstr "Permissão de visualização"
 
-#: apps/accounts/models/files.py:79
+#: apps/accounts/models/files.py:88
 msgid "Access level for viewing the file"
 msgstr "Nível de acesso para visualizar o arquivo"
 
-#: apps/accounts/models/files.py:85
+#: apps/accounts/models/files.py:94
 msgid "Updating Permission"
 msgstr "Permissão de atualização"
 
-#: apps/accounts/models/files.py:86
+#: apps/accounts/models/files.py:95
 msgid "Access level for updating the file"
 msgstr "Nível de acesso para atualizar o arquivo"
 
-#: apps/accounts/models/files.py:93
+#: apps/accounts/models/files.py:102
 msgid "Owner of the file"
 msgstr "Proprietário do arquivo"
 
-#: apps/accounts/models/files.py:104
+#: apps/accounts/models/files.py:113
 msgid "Organization to which the file belongs"
 msgstr "Organização à qual o arquivo pertence"
 
-#: apps/accounts/models/files.py:111
+#: apps/accounts/models/files.py:120
 msgid "Stored File"
 msgstr "Arquivo armazenado"
 
-#: apps/accounts/models/files.py:112
+#: apps/accounts/models/files.py:121
 msgid "Stored Files"
 msgstr "Arquivos armazenados"
 
@@ -792,15 +792,15 @@ msgstr "Token inválido."
 msgid "Invalid verification link."
 msgstr "Link de verificação inválido."
 
-#: apps/accounts/serializers/files.py:123
+#: apps/accounts/serializers/files.py:125
 msgid "You are not authorized to change the organization."
 msgstr "Você não está autorizado a alterar a organização."
 
-#: apps/accounts/serializers/files.py:223
+#: apps/accounts/serializers/files.py:225
 msgid "Owner is not active."
 msgstr "O proprietário não está ativo."
 
-#: apps/accounts/serializers/files.py:232
+#: apps/accounts/serializers/files.py:234
 msgid "Organization is not active."
 msgstr "A organização não está ativa."
 
@@ -1036,23 +1036,35 @@ msgstr ""
 "Verifica se um token é válido: `200` quando é, `401` caso contrário. Não "
 "informa o que o token permite."
 
-#: apps/accounts/views/files.py:46
+#: apps/accounts/views/files.py:48
 msgid "Download file"
 msgstr "Baixar arquivo"
 
-#: apps/accounts/views/files.py:47
-msgid "Return the content of the stored file."
-msgstr "Retorna o conteúdo do arquivo armazenado."
+#: apps/accounts/views/files.py:50
+msgid ""
+"Return the content of the stored file. With object storage, redirect to a "
+"signed URL valid for a few minutes (private file) or to the public URL "
+"(public file)."
+msgstr ""
+"Retorna o conteúdo do arquivo armazenado. Com armazenamento de objetos, "
+"redireciona para uma URL assinada válida por alguns minutos (arquivo "
+"privado) ou para a URL pública (arquivo público)."
 
-#: apps/accounts/views/files.py:51
-msgid "The file content."
-msgstr "O conteúdo do arquivo."
+#: apps/accounts/views/files.py:57
+msgid "The file content (local disk storage)."
+msgstr "O conteúdo do arquivo (armazenamento em disco local)."
 
-#: apps/accounts/views/files.py:54
+#: apps/accounts/views/files.py:61
+msgid "Object storage: the Location header holds the signed or public URL."
+msgstr ""
+"Armazenamento de objetos: o cabeçalho Location contém a URL assinada ou "
+"pública."
+
+#: apps/accounts/views/files.py:66
 msgid "File not found."
 msgstr "Arquivo não encontrado."
 
-#: apps/accounts/views/files.py:62
+#: apps/accounts/views/files.py:74
 msgid ""
 "Download as an attachment. Only raster images are ever served inline; every "
 "other type is always an attachment."
@@ -1060,11 +1072,11 @@ msgstr ""
 "Baixa como anexo. Somente imagens raster são servidas inline; qualquer outro "
 "tipo é sempre um anexo."
 
-#: apps/accounts/views/files.py:177
+#: apps/accounts/views/files.py:196
 msgid "Error when trying to open file"
 msgstr "Erro ao tentar abrir o arquivo"
 
-#: apps/accounts/views/files.py:181
+#: apps/accounts/views/files.py:200
 msgid "File object not found."
 msgstr "Objeto de arquivo não encontrado."
 
@@ -3658,11 +3670,11 @@ msgstr ""
 "chamador pode atribuir nela e `member` oculta membros já presentes nela. Sem "
 "uma equipe válida, apenas gerentes da organização recebem funções."
 
-#: config/settings/base.py:345
+#: config/settings/base.py:366
 msgid "CrewForge API"
 msgstr "CrewForge API"
 
-#: config/settings/base.py:347
+#: config/settings/base.py:368
 msgid ""
 "API service for managing accounts, teams, and permissions with "
 "comprehensive\n"
@@ -3683,7 +3695,7 @@ msgstr ""
 "corporativo.\n"
 "    "
 
-#: config/settings/base.py:522
+#: config/settings/base.py:543
 msgid "CrewForge"
 msgstr "CrewForge"
 
@@ -3773,3 +3785,6 @@ msgstr ""
 "%(theme_color|default:'#002180')s; text-decoration:none;\">clique aqui para "
 "cancelar a inscrição</a>.\n"
 "                    "
+
+#~ msgid "Return the content of the stored file."
+#~ msgstr "Retorna o conteúdo do arquivo armazenado."

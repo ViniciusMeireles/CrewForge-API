@@ -8,6 +8,7 @@ from config.settings.checks import (
     require_nfse_settings,
     require_production_secrets,
     require_secret,
+    require_stored_file_storage,
 )
 
 
@@ -83,3 +84,39 @@ class NfseSettingsTestCase(SimpleTestCase):
         for value in ('{', '[1]', '2'):
             with self.subTest(value=value), self.assertRaises(ImproperlyConfigured):
                 parse_nfse_taxes(value)
+
+
+class StoredFileStorageSettingsTestCase(SimpleTestCase):
+    def object_values(self, **overrides):
+        values = {
+            'STORED_FILE_S3_ENDPOINT_URL': 'https://s3.example.com',
+            'STORED_FILE_S3_ACCESS_KEY_ID': 'key',
+            'STORED_FILE_S3_SECRET_ACCESS_KEY': 'secret',
+            'STORED_FILE_PUBLIC_BUCKET': 'public',
+            'STORED_FILE_PRIVATE_BUCKET': 'private',
+            'STORED_FILE_PUBLIC_BASE_URL': 'https://files.example.com',
+        }
+        values.update(overrides)
+        return values
+
+    def test_disk_requires_media_root(self):
+        self.assertEqual(require_stored_file_storage('disk', {}, '/media/'), 'disk')
+        with self.assertRaisesMessage(ImproperlyConfigured, 'MEDIA_ROOT'):
+            require_stored_file_storage('disk', {}, None)
+
+    def test_object_accepts_complete_settings_without_media_root(self):
+        self.assertEqual(
+            require_stored_file_storage('object', self.object_values(), None), 'object'
+        )
+
+    def test_object_names_the_missing_setting(self):
+        for name in self.object_values():
+            with self.subTest(name=name):
+                with self.assertRaisesMessage(ImproperlyConfigured, name):
+                    require_stored_file_storage(
+                        'object', self.object_values(**{name: ''}), None
+                    )
+
+    def test_rejects_unknown_mode(self):
+        with self.assertRaisesMessage(ImproperlyConfigured, 'STORED_FILE_STORAGE'):
+            require_stored_file_storage('s3', {}, '/media/')

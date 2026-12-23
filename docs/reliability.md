@@ -15,6 +15,7 @@ performance guidelines, caching, logging, and observability.
 - [Health Probes](#health-probes)
 - [Logging](#logging)
 - [Sentry Integration](#sentry-integration)
+- [Object Storage](#object-storage)
 - [Housekeeping](#housekeeping)
 - [Rate Limiting](#rate-limiting)
 
@@ -199,6 +200,21 @@ production settings and initializes Sentry only when `SENTRY_DSN` is set:
 - `data_collection` turns off every category that can carry personal data: user identity, cookies, request headers, HTTP bodies, URL query parameters and SQL query data (sentry-sdk 3 replaced `send_default_pii`);
 - `SENTRY_ENVIRONMENT` and `SENTRY_RELEASE` (for example the image tag) tag events;
 - unhandled exceptions and `ERROR` log records are reported; empty DSN = disabled.
+
+---
+
+## Object Storage
+
+StoredFile content goes to local disk or S3-compatible buckets (`STORED_FILE_STORAGE`, [ADR-015](../../docs/adr/015-object-storage.md)).
+
+| Situation | Behavior |
+|---|---|
+| Bucket unavailable on StoredFile creation | The request fails (500); no StoredFile is created |
+| Object removal after soft-delete, hard delete or replacement fails | Logged as `stored_file.object_remove_failed` (UUID, key); the request succeeds and the object stays as an orphan |
+| Copy fails when the viewing permission crosses `PUBLIC` | Logged as `stored_file.object_move_failed`; the request fails and nothing is saved |
+| Incomplete object storage settings | `production.py` refuses to start, naming the missing setting |
+
+Removals run in `transaction.on_commit`, so a rolled-back request never deletes content. `manage.py stored_files_migrate --to=object|disk [--dry-run]` copies content between disk and buckets, verifies size and SHA-256, reports missing sources and orphans, never deletes from the source, and exits 1 on a verification failure.
 
 ---
 

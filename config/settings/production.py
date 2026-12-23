@@ -15,13 +15,15 @@ from .base import (
     REST_FRAMEWORK,
     SECRET_KEY,
     SIMPLE_JWT,
+    STORED_FILE_STORAGE,
 )
 from .checks import (
+    OBJECT_STORAGE_SETTINGS,
     require_billing_gateway,
-    require_media_root,
     require_nfse_settings,
     require_num_proxies,
     require_production_secrets,
+    require_stored_file_storage,
 )
 from .observability import init_sentry
 
@@ -31,7 +33,11 @@ SILENCED_SYSTEM_CHECKS = ['security.W021']
 
 require_production_secrets(SECRET_KEY, SIMPLE_JWT)
 require_num_proxies(REST_FRAMEWORK)
-require_media_root(MEDIA_ROOT)
+require_stored_file_storage(
+    STORED_FILE_STORAGE,
+    {name: globals().get(name) for name in OBJECT_STORAGE_SETTINGS},
+    MEDIA_ROOT,
+)
 require_billing_gateway(BILLING_GATEWAY, ASAAS_API_KEY, ASAAS_WEBHOOK_TOKEN)
 require_nfse_settings(
     BILLING_NFSE_ENABLED,

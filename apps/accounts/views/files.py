@@ -3,7 +3,7 @@ import operator
 from functools import reduce
 
 from django.db.models import Q
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponseRedirect
 from django.utils.translation import gettext_lazy as _
 from django_filters.rest_framework import backends
 from drf_spectacular.types import OpenApiTypes
@@ -24,6 +24,8 @@ from apps.accounts.serializers.files import (
     StoredFileDetailModelSerializer,
     StoredFileListModelSerializer,
 )
+from apps.accounts.services.stored_files import download_redirect_url
+from apps.accounts.storages import stored_file_storage
 from apps.accounts.utils.files import is_inline_content_type, uploaded_size_delta
 from apps.audit.choices import AuditActionChoices
 from apps.billing.exceptions import STORAGE_BYTES
@@ -44,11 +46,21 @@ logger = logging.getLogger(__name__)
     file=extend_schema(
         tags=StoredFile.schema_tags(),
         summary=_('Download file'),
-        description=_('Return the content of the stored file.'),
+        description=_(
+            'Return the content of the stored file. With object storage, redirect to '
+            'a signed URL valid for a few minutes (private file) or to the public URL '
+            '(public file).'
+        ),
         responses={
             http_status.HTTP_200_OK: OpenApiResponse(
                 response=OpenApiTypes.BYTE,
-                description=_('The file content.'),
+                description=_('The file content (local disk storage).'),
+            ),
+            http_status.HTTP_302_FOUND: OpenApiResponse(
+                description=_(
+                    'Object storage: the Location header holds the signed or '
+                    'public URL.'
+                ),
             ),
             http_status.HTTP_404_NOT_FOUND: OpenApiResponse(
                 description=_('File not found.'),
@@ -168,6 +180,13 @@ class StoredFileViewSet(UploadSizeLimitMixin, ModelViewSetMixin, viewsets.ModelV
     @action(detail=True, methods=['get'], url_path='file')
     def file(self, request, uuid=None, *args, **kwargs):
         obj = self.get_object()
+        download = str_to_bool(request.GET.get('download', 'false'))
+        if stored_file_storage().is_object_storage:
+            response = HttpResponseRedirect(
+                download_redirect_url(obj, download=download)
+            )
+            response['Cache-Control'] = 'no-store'
+            return response
         try:
             obj.file.open('rb')
         except Exception as err:
@@ -180,9 +199,7 @@ class StoredFileViewSet(UploadSizeLimitMixin, ModelViewSetMixin, viewsets.ModelV
             )
             raise Http404(_('File object not found.')) from err
 
-        inline = is_inline_content_type(obj.content_type) and not str_to_bool(
-            request.GET.get('download', 'false')
-        )
+        inline = is_inline_content_type(obj.content_type) and not download
         response = FileResponse(
             obj.file,
             as_attachment=not inline,

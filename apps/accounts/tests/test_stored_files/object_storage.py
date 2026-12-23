@@ -1,0 +1,70 @@
+from contextlib import contextmanager
+from types import SimpleNamespace
+from urllib.parse import urlencode
+
+from django.core.files.base import ContentFile
+from django.core.files.storage import InMemoryStorage
+from django.test import override_settings
+
+from apps.accounts.storages import stored_file_storage
+
+OBJECT_SETTINGS = {
+    'STORED_FILE_STORAGE': 'object',
+    'STORED_FILE_S3_ENDPOINT_URL': 'https://s3.test',
+    'STORED_FILE_S3_ACCESS_KEY_ID': 'key',
+    'STORED_FILE_S3_SECRET_ACCESS_KEY': 'secret',
+    'STORED_FILE_PUBLIC_BUCKET': 'public-bucket',
+    'STORED_FILE_PRIVATE_BUCKET': 'private-bucket',
+    'STORED_FILE_PUBLIC_BASE_URL': 'https://files.test',
+    'STORED_FILE_SIGNED_URL_EXPIRY': 300,
+}
+
+
+class FakeBucket(InMemoryStorage):
+    def __init__(self, bucket_name, buckets):
+        super().__init__()
+        self.bucket_name = bucket_name
+        self.buckets = buckets
+        self.fail_delete = False
+        self.fail_copy = False
+        self.connection = SimpleNamespace(
+            meta=SimpleNamespace(client=SimpleNamespace(copy_object=self.copy_object))
+        )
+
+    def delete(self, name):
+        if self.fail_delete:
+            raise OSError('delete refused')
+        super().delete(name)
+
+    def copy_object(self, *, CopySource, Bucket, Key, MetadataDirective):
+        source = self.buckets[CopySource['Bucket']]
+        if source.fail_copy:
+            raise OSError('copy refused')
+        with source.open(CopySource['Key'], 'rb') as content:
+            data = content.read()
+        target = self.buckets[Bucket]
+        target.delete(Key) if target.exists(Key) else None
+        target.save(Key, ContentFile(data))
+
+    def url(self, name, parameters=None, expire=None, http_method=None):
+        query = {'X-Amz-Expires': expire, **(parameters or {})}
+        return f'https://s3.test/{self.bucket_name}/{name}?{urlencode(query)}'
+
+
+@contextmanager
+def object_storage():
+    buckets = {}
+    public = FakeBucket('public-bucket', buckets)
+    private = FakeBucket('private-bucket', buckets)
+    buckets.update({'public-bucket': public, 'private-bucket': private})
+    storage = stored_file_storage()
+    with override_settings(**OBJECT_SETTINGS):
+        storage.__dict__['public_storage'] = public
+        storage.__dict__['private_storage'] = private
+        storage.__dict__['signing_storage'] = private
+        try:
+            yield SimpleNamespace(public=public, private=private)
+        finally:
+            storage.__dict__.pop('public_storage', None)
+            storage.__dict__.pop('private_storage', None)
+            storage.__dict__.pop('signing_storage', None)

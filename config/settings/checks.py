@@ -41,6 +41,31 @@ def require_media_root(media_root: str | None) -> str:
     return media_root
 
 
+STORED_FILE_STORAGE_MODES = frozenset({'disk', 'object'})
+OBJECT_STORAGE_SETTINGS = (
+    'STORED_FILE_S3_ENDPOINT_URL',
+    'STORED_FILE_S3_ACCESS_KEY_ID',
+    'STORED_FILE_S3_SECRET_ACCESS_KEY',
+    'STORED_FILE_PUBLIC_BUCKET',
+    'STORED_FILE_PRIVATE_BUCKET',
+    'STORED_FILE_PUBLIC_BASE_URL',
+)
+
+
+def require_stored_file_storage(mode: str, values: dict, media_root: str | None) -> str:
+    if mode not in STORED_FILE_STORAGE_MODES:
+        raise ImproperlyConfigured("STORED_FILE_STORAGE must be 'disk' or 'object'.")
+    if mode == 'disk':
+        require_media_root(media_root)
+        return mode
+    for name in OBJECT_STORAGE_SETTINGS:
+        if not values.get(name):
+            raise ImproperlyConfigured(
+                f"{name} must be set when STORED_FILE_STORAGE is 'object'."
+            )
+    return mode
+
+
 def normalize_admin_url(value: str) -> str:
     path = value.strip().strip('/')
     if not path:

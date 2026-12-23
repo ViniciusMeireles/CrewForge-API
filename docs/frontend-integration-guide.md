@@ -719,6 +719,15 @@ Bearer clients must send the `Authorization` header. Browsers are authenticated 
 
 Only raster images (PNG, JPEG, GIF, WebP) are served inline, and only when `download` is omitted or `false`; `?download=true` forces an attachment. **Every other type is always an attachment**, whatever `download` says. All file responses carry `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox; default-src 'none'`.
 
+**Object storage** (`STORED_FILE_STORAGE=object`, [ADR-015](../../docs/adr/015-object-storage.md)): after the same permission and Organization checks, the endpoint answers **`302`** with `Cache-Control: no-store`:
+
+- private file → `Location` is a signed URL on the storage provider's S3 endpoint, valid for `STORED_FILE_SIGNED_URL_EXPIRY` seconds (300). The signature fixes `Content-Type` and the inline/attachment `Content-Disposition` by the rules above;
+- `PUBLIC` file → `Location` is its stable public URL on the files domain.
+
+A denied request still gets `404` and no URL. Browsers and `HttpClient` follow the redirect; the redirected request is cross-origin and carries no credentials (the signature is the authorization), so the buckets answer CORS for any origin. Non-browser clients must follow redirects. On local disk storage the endpoint keeps answering `200` with the content.
+
+`file_url` in StoredFile and organization image responses is the public URL for `PUBLIC` files on object storage, and the API download endpoint otherwise. Treat it as an opaque URL.
+
 ### 12.3. Organization Images
 
 Similar multipart upload, but the file field is nested:
