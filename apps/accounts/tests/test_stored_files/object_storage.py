@@ -5,10 +5,11 @@ from urllib.parse import urlencode
 from django.core.files.base import ContentFile
 from django.core.files.storage import InMemoryStorage
 from django.test import override_settings
+from django.utils.crypto import get_random_string
 
 from apps.accounts.storages import stored_file_storage
 
-TEST_ACCESS_SECRET = 'test-access'
+TEST_ACCESS_SECRET = get_random_string(16)
 
 OBJECT_SETTINGS = {
     'STORED_FILE_STORAGE': 'object',

@@ -1,5 +1,6 @@
 from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase
+from django.utils.crypto import get_random_string
 
 from config.settings.checks import (
     DEVELOPMENT_ENVIRONMENTS,
@@ -86,7 +87,7 @@ class NfseSettingsTestCase(SimpleTestCase):
                 parse_nfse_taxes(value)
 
 
-TEST_ACCESS_SECRET = 'test-access'
+TEST_ACCESS_SECRET = get_random_string(16)
 
 
 class StoredFileStorageSettingsTestCase(SimpleTestCase):
