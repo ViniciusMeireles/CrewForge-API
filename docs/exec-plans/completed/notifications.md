@@ -14,8 +14,8 @@
 
 ## Status
 
-- [x] Active
-- [ ] Completed
+- [ ] Active
+- [x] Completed
 - [ ] Cancelled
 
 ---
@@ -71,6 +71,7 @@ The Frontend consumes the synced `schema.yml`.
 |------|--------|
 | 2026-12-23 | Plan created |
 | 2026-12-23 | Phases 1–3 implemented on `feat/notifications`; preference rows are 15 (spec said 14) |
+| 2026-12-24 | Merged in #118 after a clean code review and CI; design QA closed with every API row of the test plan passing |
 
 ---
 
@@ -85,9 +86,9 @@ The Frontend consumes the synced `schema.yml`.
 
 ## Done Criteria
 
-- [ ] Every API row of the test plan passing
-- [ ] Code review clean (`code-review`)
-- [ ] Tests pass (`make l_test`)
-- [ ] Lint passes (`make l_format_code`)
-- [ ] Schema regenerated if API changed (`make l_spectacular`)
-- [ ] `docs/frontend-integration-guide.md` updated if request/response changed
+- [x] Every API row of the test plan passing
+- [x] Code review clean (`code-review`)
+- [x] Tests pass (`make l_test`)
+- [x] Lint passes (`make l_format_code`)
+- [x] Schema regenerated if API changed (`make l_spectacular`)
+- [x] `docs/frontend-integration-guide.md` updated if request/response changed
