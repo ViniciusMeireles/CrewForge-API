@@ -108,6 +108,10 @@ class NotificationViewsTestCase(APITestCaseMixin, APITestCase):
             notification.refresh_from_db()
             self.assertIsNone(notification.read_at)
 
+    def test_read_with_a_non_numeric_id_is_404(self):
+        response = self.client.post(reverse(READ, args=['abc']))
+        self.assertEqual(response.status_code, http_status.HTTP_404_NOT_FOUND)
+
     def test_read_all_only_visible(self):
         response = self.client.post(reverse(READ_ALL))
         self.assertEqual(response.data, {'updated': 2})

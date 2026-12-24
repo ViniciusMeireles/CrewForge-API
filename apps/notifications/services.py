@@ -3,8 +3,8 @@ from collections.abc import Iterable
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from rest_framework.generics import get_object_or_404
 
 from apps.accounts.choices import MemberRoleChoices
 from apps.accounts.models.member import Member
