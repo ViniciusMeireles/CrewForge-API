@@ -35,6 +35,23 @@ class RenderingTestCase(SimpleTestCase):
         )
         self.assertEqual(rendered['text'], 'Invoice of R$ 99.00 paid.')
 
+    def test_amount_and_date_follow_the_language(self):
+        for language, amount, day in (
+            ('pt-br', 'R$ 1.234,50', '1 de dezembro de 2026'),
+            ('en-us', 'R$ 1,234.50', 'Dec. 1, 2026'),
+        ):
+            with self.subTest(language=language), translation.override(language):
+                paid = render(
+                    get_type('billing.payment_confirmed'),
+                    {'organization': 'Acme', 'amount': '1234.50'},
+                )
+                overdue = render(
+                    get_type('billing.invoice_overdue'),
+                    {'organization': 'Acme', 'date': '2026-12-01'},
+                )
+                self.assertIn(amount, paid['text'])
+                self.assertIn(day, overdue['text'])
+
     def test_missing_params_render_empty(self):
         rendered = render(get_type('invitation.received'), {})
         self.assertEqual(rendered['title'], ' invited you as ')

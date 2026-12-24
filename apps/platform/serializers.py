@@ -2,7 +2,6 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.utils.formats import number_format
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
@@ -29,6 +28,7 @@ from apps.billing.models.plan import Plan
 from apps.billing.models.subscription import Subscription
 from apps.billing.selectors import next_charge
 from apps.billing.serializers import InvoiceSerializer, NextChargeSerializer
+from apps.generics.utils.formats import format_amount
 from apps.platform.impersonation import can_be_impersonated
 from apps.teams.models.team import Team
 
@@ -379,7 +379,7 @@ class ImpersonationExitSerializer(serializers.Serializer):
 
 def minimum_price_message() -> str:
     return _('Enter {min} or more.').format(
-        min=f'R$ {number_format(settings.BILLING_MIN_CHARGE, 2)}'
+        min=format_amount(settings.BILLING_MIN_CHARGE)
     )
 
 
