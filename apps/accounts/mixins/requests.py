@@ -36,7 +36,7 @@ class OrganizationScopedRequestMixin(RequestUserMixin):
     checks, except for the user-level actions listed in
     ``organization_context_exempt_actions``.
 
-    The billing state is checked next (ADR-015): writes are refused with
+    The billing state is checked next (ADR-017): writes are refused with
     ``BILLING_RESTRICTED`` while the Organization is read-only, and every request
     with ``BILLING_SUSPENDED`` while it is suspended. Views that set
     ``billing_state_exempt`` stay available, for the Owner only while suspended.

@@ -23,7 +23,7 @@
 ## Context
 
 Increment 3 of `specs/billing-and-plans/` (root): delinquency, NFS-e and the platform side of billing. Contract: `tech.md` ›
-Increment 3 (approved 2026-12-19), ADR-015. Implementation spec: `specs/billing-and-plans-delinquency.md`.
+Increment 3 (approved 2026-12-19), ADR-017. Implementation spec: `specs/billing-and-plans-delinquency.md`.
 
 ---
 
@@ -78,7 +78,7 @@ switched off.
 
 | Decision | Rationale | Alternatives considered |
 |----------|-----------|------------------------|
-| Billing state enforced in the Organization context mixin | One place covers every endpoint (ADR-015) | A permission class per view |
+| Billing state enforced in the Organization context mixin | One place covers every endpoint (ADR-017) | A permission class per view |
 | Proration charges canceled before the gateway subscription | A failure halfway leaves the subscription charging, so the next attempt completes it | Deleting the subscription first |
 | No canceled email when the Organization is deleted | Its text offers a new plan | Same email for every closure |
 | Migrations split by PR | Each PR carries only its own fields | One schema migration for the increment |
