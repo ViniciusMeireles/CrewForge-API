@@ -45,6 +45,19 @@ class BillingEmailTestCase(TestCase):
                     self.assertIn('https://app.example.com/management/billing', html)
                     self.assertNotIn('<b>Inc</b>', html)
 
+    def test_amount_and_date_follow_the_language(self):
+        kwargs = {**KWARGS, 'amount': '1234.50', 'ends_on': '2026-12-01'}
+        for language, amount, day in (
+            ('pt-br', 'R$ 1.234,50', '1 de dezembro de 2026'),
+            ('en-us', 'R$ 1,234.50', 'Dec. 1, 2026'),
+        ):
+            with self.subTest(language=language), translation.override(language):
+                email = emails.InvoiceOverdueEmail(
+                    recipient_list=['owner@acme.com'], **kwargs
+                )
+                self.assertIn(amount, email.get_content())
+                self.assertIn(day, email.get_content())
+
     def test_the_closure_warning_names_the_day_and_the_organization(self):
         for reason, word in (('overdue', 'Pay it before'), ('dispute', 'disputed')):
             with self.subTest(reason=reason), translation.override('en-us'):

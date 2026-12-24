@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CrewForge API\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 01:33+0000\n"
+"POT-Creation-Date: 2026-12-24 15:29+0000\n"
 "PO-Revision-Date: 2026-10-08 22:30+0000\n"
 "Last-Translator: CrewForge Dev <dev@crewforge.local>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -2046,16 +2046,16 @@ msgstr "Upgrade"
 msgid "Downgrade"
 msgstr "Downgrade"
 
-#: apps/billing/emails.py:46
+#: apps/billing/emails.py:44
 msgid "Open plan and billing"
 msgstr "Abrir plano e cobrança"
 
-#: apps/billing/emails.py:94 apps/notifications/catalog.py:65
+#: apps/billing/emails.py:87 apps/notifications/catalog.py:65
 #, python-brace-format
 msgid "The trial of {organization} ends on {date}"
 msgstr "O teste de {organization} termina em {date}"
 
-#: apps/billing/emails.py:96
+#: apps/billing/emails.py:89
 #, python-brace-format
 msgid ""
 "The {plan} trial of {organization} ends on {date}. Choose a paid plan to "
@@ -2066,12 +2066,12 @@ msgstr ""
 "para manter os limites e recursos; caso contrário, a organização passa para "
 "o plano Free. Seus dados são mantidos."
 
-#: apps/billing/emails.py:103 apps/notifications/catalog.py:71
+#: apps/billing/emails.py:96 apps/notifications/catalog.py:71
 #, python-brace-format
 msgid "Payment confirmed for {organization}"
 msgstr "Pagamento confirmado para {organization}"
 
-#: apps/billing/emails.py:105
+#: apps/billing/emails.py:98
 #, python-brace-format
 msgid ""
 "We received the payment of {amount} for {organization}. Its {plan} plan is "
@@ -2080,22 +2080,22 @@ msgstr ""
 "Recebemos o pagamento de {amount} para {organization}. O plano {plan} está "
 "ativo."
 
-#: apps/billing/emails.py:111 apps/notifications/catalog.py:77
+#: apps/billing/emails.py:104 apps/notifications/catalog.py:77
 #, python-brace-format
 msgid "The plan of {organization} changed"
 msgstr "O plano de {organization} mudou"
 
-#: apps/billing/emails.py:112
+#: apps/billing/emails.py:105
 #, python-brace-format
 msgid "{organization} is now on the {plan} plan."
 msgstr "{organization} agora está no plano {plan}."
 
-#: apps/billing/emails.py:116 apps/notifications/catalog.py:83
+#: apps/billing/emails.py:109 apps/notifications/catalog.py:83
 #, python-brace-format
 msgid "The subscription of {organization} will end"
 msgstr "A assinatura de {organization} vai terminar"
 
-#: apps/billing/emails.py:118
+#: apps/billing/emails.py:111
 #, python-brace-format
 msgid ""
 "The {plan} subscription of {organization} ends on {date}. Then it moves to "
@@ -2106,12 +2106,12 @@ msgstr ""
 "organização passa para o plano Free e seus limites. Seus dados são mantidos. "
 "Você pode retomar a assinatura até lá."
 
-#: apps/billing/emails.py:125 apps/notifications/catalog.py:89
+#: apps/billing/emails.py:118 apps/notifications/catalog.py:89
 #, python-brace-format
 msgid "The subscription of {organization} ended"
 msgstr "A assinatura de {organization} terminou"
 
-#: apps/billing/emails.py:127
+#: apps/billing/emails.py:120
 #, python-brace-format
 msgid ""
 "{organization} moved to the Free plan. Your data is kept. You can choose a "
@@ -2120,12 +2120,12 @@ msgstr ""
 "{organization} passou para o plano Free. Seus dados são mantidos. Você pode "
 "escolher um plano pago novamente a qualquer momento."
 
-#: apps/billing/emails.py:142 apps/notifications/catalog.py:95
+#: apps/billing/emails.py:135 apps/notifications/catalog.py:95
 #, python-brace-format
 msgid "Payment overdue for {organization}"
 msgstr "Pagamento em atraso de {organization}"
 
-#: apps/billing/emails.py:144
+#: apps/billing/emails.py:137
 #, python-brace-format
 msgid ""
 "The payment of {amount} for {organization} is overdue. Pay by {date} to keep "
@@ -2134,12 +2134,12 @@ msgstr ""
 "O pagamento de {amount} de {organization} está em atraso. Pague até {date} "
 "para manter o acesso completo."
 
-#: apps/billing/emails.py:150 apps/notifications/catalog.py:102
+#: apps/billing/emails.py:143 apps/notifications/catalog.py:102
 #, python-brace-format
 msgid "{organization} is now read-only"
 msgstr "{organization} agora está somente para leitura"
 
-#: apps/billing/emails.py:152
+#: apps/billing/emails.py:145
 #, python-brace-format
 msgid ""
 "{organization} is read-only because a payment of {amount} is overdue. Pay it "
@@ -2149,7 +2149,7 @@ msgstr ""
 "está em atraso. Pague para recuperar o acesso completo. Caso contrário, o "
 "acesso será suspenso em {date}."
 
-#: apps/billing/emails.py:156
+#: apps/billing/emails.py:149
 #, python-brace-format
 msgid ""
 "{organization} is read-only because a payment of {amount} was disputed. "
@@ -2160,12 +2160,12 @@ msgstr ""
 "contestado. Cancele a assinatura para continuar usando a organização no "
 "plano Free. Caso contrário, o acesso será suspenso em {date}."
 
-#: apps/billing/emails.py:163 apps/notifications/catalog.py:109
+#: apps/billing/emails.py:156 apps/notifications/catalog.py:109
 #, python-brace-format
 msgid "{organization} was suspended for non-payment"
 msgstr "{organization} foi suspensa por falta de pagamento"
 
-#: apps/billing/emails.py:165
+#: apps/billing/emails.py:158
 #, python-brace-format
 msgid ""
 "Nobody can use {organization} until the payment of {amount} is made. Without "
@@ -2176,7 +2176,7 @@ msgstr ""
 "ele, a assinatura será encerrada em {date} e a organização passará para o "
 "plano Free. Seus dados são mantidos."
 
-#: apps/billing/emails.py:170
+#: apps/billing/emails.py:163
 #, python-brace-format
 msgid ""
 "Nobody can use {organization} because a payment of {amount} was disputed. "
@@ -2188,12 +2188,12 @@ msgstr ""
 "agora. Caso contrário, a assinatura será encerrada em {date}. Seus dados são "
 "mantidos."
 
-#: apps/billing/emails.py:177 apps/notifications/catalog.py:116
+#: apps/billing/emails.py:170 apps/notifications/catalog.py:116
 #, python-brace-format
 msgid "Your subscription will be closed on {date}"
 msgstr "Sua assinatura será encerrada em {date}"
 
-#: apps/billing/emails.py:179
+#: apps/billing/emails.py:172
 #, python-brace-format
 msgid ""
 "The payment of {amount} for {organization} is still open. Pay it before "
@@ -2204,7 +2204,7 @@ msgstr ""
 "{date} para manter o plano {plan}. Nesse dia, a assinatura será encerrada e "
 "a organização passará para o plano Free. Seus dados são mantidos."
 
-#: apps/billing/emails.py:184
+#: apps/billing/emails.py:177
 #, python-brace-format
 msgid ""
 "A payment of {amount} for {organization} is still disputed. On {date} the "
@@ -3956,7 +3956,7 @@ msgstr ""
 "corporativo.\n"
 "    "
 
-#: config/settings/base.py:550
+#: config/settings/base.py:553
 msgid "CrewForge"
 msgstr "CrewForge"
 

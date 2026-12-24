@@ -1,8 +1,5 @@
-from datetime import date
-
-from django.utils import formats
-
 from apps.accounts.choices import MemberRoleChoices
+from apps.generics.utils.formats import format_amount, format_date
 from apps.notifications.catalog import NotificationType
 
 
@@ -18,13 +15,6 @@ def _role_label(value) -> str:
         return str(value or '')
 
 
-def _date_label(value) -> str:
-    try:
-        return formats.date_format(date.fromisoformat(str(value)), 'DATE_FORMAT')
-    except ValueError:
-        return str(value or '')
-
-
 def display_params(entry: NotificationType, params: dict) -> SafeParams:
     values = SafeParams({k: v for k, v in (params or {}).items() if v is not None})
     for name in entry.role_params:
@@ -32,10 +22,10 @@ def display_params(entry: NotificationType, params: dict) -> SafeParams:
             values[name] = _role_label(values[name])
     for name in entry.date_params:
         if values.get(name):
-            values[name] = _date_label(values[name])
+            values[name] = format_date(str(values[name]))
     for name in entry.amount_params:
         if values.get(name):
-            values[name] = f'R$ {values[name]}'
+            values[name] = format_amount(str(values[name]))
     return values
 
 

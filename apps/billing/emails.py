@@ -1,7 +1,4 @@
-from datetime import date
-
 from django.conf import settings
-from django.utils import formats
 from django.utils.functional import Promise
 from django.utils.html import escape
 from django.utils.translation import gettext_lazy as _
@@ -10,6 +7,7 @@ from apps.accounts.utils.language import resolve_recipient_language
 from apps.billing.choices import DelinquencyReasonChoices
 from apps.generics.mails.bases import CTAEmail, EmailBase
 from apps.generics.utils.db import queue_on_commit
+from apps.generics.utils.formats import format_amount, format_date
 from apps.notifications.catalog import is_optional_email
 
 
@@ -47,16 +45,11 @@ class BillingEmail(EmailBase):
         self.preferences_footer = is_optional_email(type(self).__name__)
 
     def _format(self, text: str | Promise, escape_names: bool = False) -> str:
-        ends_on = (
-            formats.date_format(date.fromisoformat(self.ends_on), 'DATE_FORMAT')
-            if self.ends_on
-            else ''
-        )
         names = {
             'organization': self.organization_name,
             'plan': self.plan_name,
-            'amount': f'R$ {self.amount}' if self.amount else '',
-            'date': ends_on,
+            'amount': format_amount(self.amount) if self.amount else '',
+            'date': format_date(self.ends_on) if self.ends_on else '',
             'days': self.days,
         }
         if escape_names:
