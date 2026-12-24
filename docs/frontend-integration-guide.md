@@ -1462,7 +1462,7 @@ the schema.
 
 ### 19.5. Delinquency
 
-Increment 3 ([ADR-015](../../docs/adr/015-billing-state-in-organization-context.md)), behind `BILLING_DELINQUENCY_ENABLED`
+Increment 3 ([ADR-017](../../docs/adr/017-billing-state-in-organization-context.md)), behind `BILLING_DELINQUENCY_ENABLED`
 (off: none of this happens). Days count from the due date of the oldest unpaid Invoice, in the Brazilian calendar:
 
 | Day | `status` | Effect |
