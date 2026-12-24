@@ -128,6 +128,16 @@ class User(AbstractUser, BaseModel):
         verbose_name=_('Sessions Revoked At'),
         help_text=_('Access tokens issued before this moment are refused'),
     )
+    accepted_terms_version = models.PositiveIntegerField(
+        default=0,
+        verbose_name=_('Accepted Terms Version'),
+        help_text=_('Last accepted version of the Terms of Use; 0 for none'),
+    )
+    accepted_privacy_version = models.PositiveIntegerField(
+        default=0,
+        verbose_name=_('Accepted Privacy Version'),
+        help_text=_('Last accepted version of the Privacy Policy; 0 for none'),
+    )
 
     objects = UserManager()
 

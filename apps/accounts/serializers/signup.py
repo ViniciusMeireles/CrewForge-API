@@ -10,6 +10,7 @@ from apps.accounts.serializers.organization import OrganizationSerializer
 from apps.accounts.serializers.user import UserSerializer
 from apps.accounts.services.auth import register_owner
 from apps.accounts.utils.language import current_language
+from apps.privacy.serializers import SignupAcceptedDocuments
 
 User = get_user_model()
 
@@ -31,6 +32,7 @@ class SignupSerializer(
     # Serialized fields
     user = UserCreateSignupSerializer()
     organization = OrganizationSerializer()
+    accepted_documents = SignupAcceptedDocuments()
 
     class Meta:
         model = Member
@@ -56,11 +58,13 @@ class SignupSerializer(
 
     def create(self, validated_data):
         user_data = validated_data.pop('user')
+        accepted_documents = validated_data.pop('accepted_documents', [])
         user_data.setdefault('preferred_language', current_language())
         return register_owner(
             user_data=user_data,
             organization_data=validated_data.pop('organization'),
             member_data=validated_data,
+            accepted_documents=accepted_documents,
             on_user_created=self.set_tokens_for_user,
             request=self.context.get('request'),
         )

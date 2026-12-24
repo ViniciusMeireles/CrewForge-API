@@ -140,6 +140,11 @@ These rules are non-negotiable:
     `member.owner_protected`); ownership moves only through the platform transfer.
 11. **Identity belongs to the User.** Member update never writes the nested User;
     only the User changes their own profile (`/api/accounts/users/me/`).
+12. **A pending legal acceptance closes the API.** `ImpersonationAuthentication` refuses
+    the signed-in User (never the impersonated one) on every route outside
+    `ALLOWED_WHILE_PENDING` (`apps/privacy/account_states.py`) with 403, never 401.
+    A view with its own authentication, or a new public route, fails
+    `apps/privacy/tests/test_account_states.py` until it is decided there.
 
 ---
 

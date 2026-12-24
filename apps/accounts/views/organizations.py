@@ -29,10 +29,10 @@ from apps.accounts.services.organizations import (
     record_organization_login,
     touch_last_login,
 )
+from apps.accounts.services.session import session_data
 from apps.accounts.utils.requests import get_member
 from apps.audit.choices import AuditActionChoices
 from apps.billing.payments import end_for_deleted_organization
-from apps.billing.selectors import is_read_only, session_subscription
 from apps.generics.mixins.views import FilterOptionsMixin
 from apps.generics.utils.filters import orderable_filter_factory
 from apps.generics.utils.schema import (
@@ -194,14 +194,8 @@ class OrganizationViewSet(FilterOptionsMixin, ModelViewSetMixin, viewsets.ModelV
         if member and not getattr(request, 'impersonator', None):
             touch_last_login(member=member)
 
-        data = {
-            'user': user,
-            'organizations': user.active_organizations.for_member_cards(user),
-            'organization': organization,
-            'member': member,
-            'impersonation': getattr(request, 'impersonation', None),
-            'read_only': is_read_only(member),
-            'subscription': session_subscription(member),
-        }
+        data = session_data(
+            request, user=user, organization=organization, member=member
+        )
         serializer = SessionSerializer(instance=data, context={'request': request})
         return Response(data=serializer.data, status=http_status.HTTP_200_OK)

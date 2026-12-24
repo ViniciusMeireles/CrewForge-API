@@ -2717,6 +2717,56 @@ paths:
       responses:
         '200':
           description: Password changed successfully.
+  /api/accounts/users/me/legal-acceptances/:
+    get:
+      operationId: accounts_users_me_legal_acceptances_list
+      description: Every legal document version accepted by the user.
+      summary: List accepted documents
+      tags:
+      - Privacy
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LegalAcceptance'
+          description: ''
+    post:
+      operationId: accounts_users_me_legal_acceptances_create
+      description: Accept the current version of every pending document. An outdated
+        version is refused with 409.
+      summary: Accept legal documents
+      tags:
+      - Privacy
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LegalAcceptanceCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LegalAcceptanceCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LegalAcceptanceCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LegalAcceptance'
+          description: ''
   /api/accounts/users/me/notification-preferences/:
     get:
       operationId: accounts_users_me_notification_preferences_retrieve
@@ -2840,6 +2890,7 @@ paths:
           - user.impersonation_ended
           - user.impersonation_expired
           - user.impersonation_started
+          - user.legal.accepted
           - user.notification_preferences_updated
           - user.password_reset_forced
           - user.platform_role_changed
@@ -2893,6 +2944,7 @@ paths:
           * `auth.email.verified` - Email verified
           * `auth.email_verification.failed` - Failed email verification attempt
           * `user.profile.updated` - Profile updated
+          * `user.legal.accepted` - Terms accepted
           * `user.notification_preferences_updated` - Notification preferences updated
           * `user.platform_role_changed` - Platform role changed
           * `user.blocked` - Account blocked
@@ -3544,6 +3596,57 @@ paths:
               schema:
                 $ref: '#/components/schemas/Overview'
           description: ''
+  /api/legal/documents/:
+    get:
+      operationId: legal_documents_list
+      description: The current version of each published legal document.
+      summary: List legal documents
+      tags:
+      - Privacy
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LegalDocumentSummary'
+          description: ''
+  /api/legal/documents/{document}/:
+    get:
+      operationId: legal_documents_retrieve
+      description: The text of the current version, in the requested language or in
+        the language of the request.
+      summary: Get legal document
+      parameters:
+      - in: path
+        name: document
+        schema:
+          type: string
+          enum:
+          - privacy
+          - terms
+        required: true
+      - in: query
+        name: language
+        schema:
+          type: string
+          enum:
+          - en
+          - pt-br
+      tags:
+      - Privacy
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalDocument'
+          description: ''
   /api/notifications/:
     get:
       operationId: notifications_list
@@ -3747,6 +3850,7 @@ paths:
           - user.impersonation_ended
           - user.impersonation_expired
           - user.impersonation_started
+          - user.legal.accepted
           - user.notification_preferences_updated
           - user.password_reset_forced
           - user.platform_role_changed
@@ -3800,6 +3904,7 @@ paths:
           * `auth.email.verified` - Email verified
           * `auth.email_verification.failed` - Failed email verification attempt
           * `user.profile.updated` - Profile updated
+          * `user.legal.accepted` - Terms accepted
           * `user.notification_preferences_updated` - Notification preferences updated
           * `user.platform_role_changed` - Platform role changed
           * `user.blocked` - Account blocked
@@ -6031,6 +6136,28 @@ paths:
           description: ''
 components:
   schemas:
+    AcceptedDocument:
+      type: object
+      properties:
+        document:
+          $ref: '#/components/schemas/LegalDocumentKeyEnum'
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - document
+      - version
+    AcceptedDocumentRequest:
+      type: object
+      properties:
+        document:
+          $ref: '#/components/schemas/LegalDocumentKeyEnum'
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - document
+      - version
     ActionEnum:
       enum:
       - organization.created
@@ -6076,6 +6203,7 @@ components:
       - auth.email.verified
       - auth.email_verification.failed
       - user.profile.updated
+      - user.legal.accepted
       - user.notification_preferences_updated
       - user.platform_role_changed
       - user.blocked
@@ -6153,6 +6281,7 @@ components:
         * `auth.email.verified` - Email verified
         * `auth.email_verification.failed` - Failed email verification attempt
         * `user.profile.updated` - Profile updated
+        * `user.legal.accepted` - Terms accepted
         * `user.notification_preferences_updated` - Notification preferences updated
         * `user.platform_role_changed` - Platform role changed
         * `user.blocked` - Account blocked
@@ -6271,6 +6400,7 @@ components:
             * `auth.email.verified` - Email verified
             * `auth.email_verification.failed` - Failed email verification attempt
             * `user.profile.updated` - Profile updated
+            * `user.legal.accepted` - Terms accepted
             * `user.notification_preferences_updated` - Notification preferences updated
             * `user.platform_role_changed` - Platform role changed
             * `user.blocked` - Account blocked
@@ -7388,6 +7518,176 @@ components:
         * `overdue` - Overdue
         * `refunded` - Refunded
         * `canceled` - Canceled
+    LegalAcceptance:
+      type: object
+      properties:
+        document:
+          allOf:
+          - $ref: '#/components/schemas/LegalDocumentKeyEnum'
+          readOnly: true
+          description: |-
+            Accepted legal document
+
+            * `terms` - Terms of Use
+            * `privacy` - Privacy Policy
+        version:
+          type: integer
+          readOnly: true
+          description: Accepted version
+        accepted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When the user accepted the version
+        language:
+          allOf:
+          - $ref: '#/components/schemas/PreferredLanguageEnum'
+          readOnly: true
+          description: |-
+            Language in which the document was shown
+
+            * `en` - English
+            * `pt-br` - Português (Brasil)
+      required:
+      - accepted_at
+      - document
+      - language
+      - version
+    LegalAcceptanceCreateRequest:
+      type: object
+      properties:
+        accepted_documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/AcceptedDocumentRequest'
+      required:
+      - accepted_documents
+    LegalBlock:
+      type: object
+      properties:
+        type:
+          allOf:
+          - $ref: '#/components/schemas/LegalBlockTypeEnum'
+          readOnly: true
+        items:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - items
+      - type
+    LegalBlockTypeEnum:
+      enum:
+      - paragraph
+      - list
+      type: string
+      description: |-
+        * `paragraph` - Paragraph
+        * `list` - List
+    LegalDocument:
+      type: object
+      properties:
+        document:
+          allOf:
+          - $ref: '#/components/schemas/LegalDocumentKeyEnum'
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/LegalVersionKindEnum'
+          readOnly: true
+        published_on:
+          type: string
+          format: date
+          readOnly: true
+        summary:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        language:
+          allOf:
+          - $ref: '#/components/schemas/PreferredLanguageEnum'
+          readOnly: true
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalSection'
+          readOnly: true
+      required:
+      - document
+      - kind
+      - language
+      - published_on
+      - sections
+      - summary
+      - title
+      - version
+    LegalDocumentKeyEnum:
+      enum:
+      - terms
+      - privacy
+      type: string
+      description: |-
+        * `terms` - Terms of Use
+        * `privacy` - Privacy Policy
+    LegalDocumentSummary:
+      type: object
+      properties:
+        document:
+          allOf:
+          - $ref: '#/components/schemas/LegalDocumentKeyEnum'
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/LegalVersionKindEnum'
+          readOnly: true
+        published_on:
+          type: string
+          format: date
+          readOnly: true
+        summary:
+          type: string
+          readOnly: true
+      required:
+      - document
+      - kind
+      - published_on
+      - summary
+      - version
+    LegalSection:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalBlock'
+          readOnly: true
+      required:
+      - blocks
+      - id
+      - title
+    LegalVersionKindEnum:
+      enum:
+      - relevant
+      - minor
+      type: string
+      description: |-
+        * `relevant` - Relevant
+        * `minor` - Minor
     LoginNotFoundResponse:
       type: object
       properties:
@@ -7805,6 +8105,11 @@ components:
       properties:
         user:
           $ref: '#/components/schemas/UserCreateWithInviteRequest'
+        accepted_documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/AcceptedDocumentRequest'
+          writeOnly: true
         nickname:
           type: string
           nullable: true
@@ -7990,12 +8295,14 @@ components:
       - invitations
       - membership
       - organization
+      - account
       type: string
       description: |-
         * `billing` - Billing
         * `invitations` - Invitations
         * `membership` - Membership
         * `organization` - Organization
+        * `account` - Account
     NotificationOrganization:
       type: object
       properties:
@@ -8031,12 +8338,46 @@ components:
       type: object
       properties:
         type:
-          $ref: '#/components/schemas/TypeEnum'
+          $ref: '#/components/schemas/NotificationPreferenceUpdateItemTypeEnum'
         email:
           type: boolean
       required:
       - email
       - type
+    NotificationPreferenceUpdateItemTypeEnum:
+      enum:
+      - billing.trial_ending
+      - billing.payment_confirmed
+      - billing.plan_changed
+      - billing.cancellation_scheduled
+      - billing.subscription_ended
+      - billing.invoice_overdue
+      - billing.restricted
+      - billing.suspended
+      - billing.closure_warning
+      - invitation.answered
+      - member.role_changed
+      - member.removed
+      - organization.suspended
+      - organization.reactivated
+      - organization.ownership_transferred
+      type: string
+      description: |-
+        * `billing.trial_ending` - Trial ending
+        * `billing.payment_confirmed` - Payment confirmed
+        * `billing.plan_changed` - Plan changed
+        * `billing.cancellation_scheduled` - Cancellation scheduled
+        * `billing.subscription_ended` - Subscription ended
+        * `billing.invoice_overdue` - Payment overdue
+        * `billing.restricted` - Organization read-only
+        * `billing.suspended` - Suspended for non-payment
+        * `billing.closure_warning` - Closure warning
+        * `invitation.answered` - Invitation answered
+        * `member.role_changed` - Role changed
+        * `member.removed` - Removed from an organization
+        * `organization.suspended` - Organization suspended
+        * `organization.reactivated` - Organization reactivated
+        * `organization.ownership_transferred` - Ownership transferred
     NotificationPreferences:
       type: object
       properties:
@@ -9653,6 +9994,7 @@ components:
             * `auth.email.verified` - Email verified
             * `auth.email_verification.failed` - Failed email verification attempt
             * `user.profile.updated` - Profile updated
+            * `user.legal.accepted` - Terms accepted
             * `user.notification_preferences_updated` - Notification preferences updated
             * `user.platform_role_changed` - Platform role changed
             * `user.blocked` - Account blocked
@@ -10963,8 +11305,14 @@ components:
           allOf:
           - $ref: '#/components/schemas/SessionSubscription'
           nullable: true
+        pending_documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalDocumentSummary'
+          readOnly: true
       required:
       - organizations
+      - pending_documents
       - read_only
       - user
     SessionConfig:
@@ -11201,6 +11549,11 @@ components:
           $ref: '#/components/schemas/UserCreateSignupRequest'
         organization:
           $ref: '#/components/schemas/OrganizationRequest'
+        accepted_documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/AcceptedDocumentRequest'
+          writeOnly: true
         nickname:
           type: string
           nullable: true
@@ -12107,40 +12460,6 @@ components:
           minLength: 1
       required:
       - token
-    TypeEnum:
-      enum:
-      - billing.trial_ending
-      - billing.payment_confirmed
-      - billing.plan_changed
-      - billing.cancellation_scheduled
-      - billing.subscription_ended
-      - billing.invoice_overdue
-      - billing.restricted
-      - billing.suspended
-      - billing.closure_warning
-      - invitation.answered
-      - member.role_changed
-      - member.removed
-      - organization.suspended
-      - organization.reactivated
-      - organization.ownership_transferred
-      type: string
-      description: |-
-        * `billing.trial_ending` - Trial ending
-        * `billing.payment_confirmed` - Payment confirmed
-        * `billing.plan_changed` - Plan changed
-        * `billing.cancellation_scheduled` - Cancellation scheduled
-        * `billing.subscription_ended` - Subscription ended
-        * `billing.invoice_overdue` - Payment overdue
-        * `billing.restricted` - Organization read-only
-        * `billing.suspended` - Suspended for non-payment
-        * `billing.closure_warning` - Closure warning
-        * `invitation.answered` - Invitation answered
-        * `member.role_changed` - Role changed
-        * `member.removed` - Removed from an organization
-        * `organization.suspended` - Organization suspended
-        * `organization.reactivated` - Organization reactivated
-        * `organization.ownership_transferred` - Ownership transferred
     Usage:
       type: object
       properties:

@@ -133,6 +133,13 @@ gateway charge is mirrored as an **Invoice** (`recurring` or `proration`). A pai
 **pending change** until its Invoice is paid; a downgrade or cancellation is a **scheduled change** applied at the
 period end. Webhooks are stored once as **Gateway Events** and processed by re-reading the payment from the gateway.
 
+### Legal Document / Acceptance
+
+The Terms of Use and the Privacy Policy are files of the repository (`apps/privacy/documents/`), published by the deploy as
+immutable versions. A **relevant** version blocks every User until they accept it; a **minor** one only notifies them. An
+**Acceptance** (`LegalAcceptance`) keeps the version, moment, language and IP, and is never edited. See
+[Legal documents](./legal-documents.md).
+
 ### OrganizationProfile / OrganizationImage
 
 Extended metadata for an organization. Profile holds website/description.

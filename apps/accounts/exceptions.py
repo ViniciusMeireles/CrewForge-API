@@ -11,6 +11,12 @@ class AccountBlocked(CodedErrorMixin, AuthenticationFailed):
     error_code = ErrorCode.ACCOUNT_BLOCKED
 
 
+class LegalAcceptanceRequired(CodedErrorMixin, PermissionDenied):
+    default_detail = _('Accept the updated terms to continue.')
+    default_code = 'legal_acceptance_required'
+    error_code = ErrorCode.LEGAL_ACCEPTANCE_REQUIRED
+
+
 class OrganizationSuspended(CodedErrorMixin, PermissionDenied):
     default_detail = _('This organization is suspended. Contact support.')
     default_code = 'organization_suspended'

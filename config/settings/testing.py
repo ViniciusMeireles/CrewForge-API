@@ -42,4 +42,6 @@ LOGGING = {
     'handlers': {'console': {'class': 'logging.NullHandler'}},
 }
 
+LEGAL_DOCUMENTS_DIR = str(BASE_DIR / 'apps/privacy/tests/empty_documents')
+
 PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']

@@ -13,6 +13,10 @@ class ErrorCode(models.TextChoices):
     THROTTLED = 'THROTTLED', _('Throttled')
     VALIDATION_ERROR = 'VALIDATION_ERROR', _('Validation error')
     ACCOUNT_BLOCKED = 'ACCOUNT_BLOCKED', _('Account blocked')
+    LEGAL_ACCEPTANCE_REQUIRED = (
+        'LEGAL_ACCEPTANCE_REQUIRED',
+        _('Legal acceptance required'),
+    )
     ORGANIZATION_SUSPENDED = 'ORGANIZATION_SUSPENDED', _('Organization suspended')
     BILLING_RESTRICTED = 'BILLING_RESTRICTED', _('Organization is read-only')
     BILLING_SUSPENDED = 'BILLING_SUSPENDED', _('Organization unavailable')

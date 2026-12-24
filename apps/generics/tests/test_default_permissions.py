@@ -17,6 +17,8 @@ PUBLIC_ROUTES = {
     'accounts:invitations-by-key',
     'accounts:session-config',
     'billing:webhook-asaas',
+    'privacy:legal-documents',
+    'privacy:legal-document',
 }
 
 

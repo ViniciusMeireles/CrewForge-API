@@ -23,6 +23,7 @@
 - [Billing and Plans](#19-billing-and-plans)
 - [Troubleshooting](#20-troubleshooting)
 - [Notifications](#21-notifications)
+- [Privacy](#22-privacy)
 
 ---
 
@@ -255,6 +256,9 @@ GET /api/accounts/session/
 
 Returns the same shape as the login response (user, organizations, organization, member). If the user is authenticated but has no active organization, `organization` and `member` are `null`.
 
+`pending_documents` lists the legal documents the user must accept before using anything else ([22](#22-privacy)); it is
+empty when nothing is pending and while viewing as another user.
+
 #### Member access (`member.access`)
 
 `member.access` tells which management areas the member can open. Use it to build the menu and route guards — do **not** derive area access from `role` or `permissions`.
@@ -418,6 +422,9 @@ Content-Type: application/json
 
 `organization.slug` is required and unique: the API does not generate it from `name`.
 
+`accepted_documents` is required while legal documents are published ([22](#22-privacy)):
+`[{"document": "terms", "version": 1}, {"document": "privacy", "version": 1}]`.
+
 **Response (201):**
 ```json
 {
@@ -566,7 +573,7 @@ No auth headers
 }
 ```
 
-Email and role are taken from the invitation itself (not from the request body).
+Email and role are taken from the invitation itself (not from the request body). `accepted_documents` follows the same rule as in [5](#5-signup).
 
 **Response (200):** Same shape as signup: nested `user` plus membership fields. Bearer clients get the tokens in `user.auth_token`; in cookie mode they are set as cookies and omitted from the body.
 
@@ -787,9 +794,10 @@ request in the API logs.
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | `null` — the `Content-Type` is not accepted by the endpoint |
 | `ACCOUNT_BLOCKED` | 401 | `null` — correct password (or refresh / access token) of a blocked account; message "Your account is blocked. Contact support." |
 | `ORGANIZATION_SUSPENDED` | 403 | `null` — the session's Organization is suspended; the API has already dropped it from the session (go back to the Organization selection) |
+| `LEGAL_ACCEPTANCE_REQUIRED` | 403 | `null` — the user must accept the current legal documents first; read `pending_documents` in the session ([22](#22-privacy)) |
 | `BILLING_RESTRICTED` | 403 | `null` — a write while the Organization is read-only for an overdue payment; the context stays ([19.5](#195-delinquency)) |
 | `BILLING_SUSPENDED` | 403 | `null` — the Organization is suspended for non-payment; the Owner keeps the context and reaches only billing, the others lose it ([19.5](#195-delinquency)) |
-| `INVALID_STATE` | 409 | `null` — the action does not apply to the current state (already suspended, not blocked, own account…); `message` is user-facing |
+| `INVALID_STATE` | 409 | `null` — the action does not apply to the current state (already suspended, not blocked, own account…); `message` is user-facing. `{"reason": "document_outdated"}` when accepting a replaced legal document ([22](#22-privacy)) |
 | `READ_ONLY_IMPERSONATION` | 403 | `null` — a write while viewing as another user; message "Read-only while viewing as another user" |
 | `PLAN_LIMIT_REACHED` | 403 | `{"limit": "max_members" \| "max_teams" \| "storage_bytes", "current": n, "max": n}` — the creation exceeds the Plan ([19.3](#193-limits)) |
 | `PLAN_FEATURE_UNAVAILABLE` | 403 | `null` — the Role allows the area but the Plan does not include it (Audit) |
@@ -1579,3 +1587,32 @@ the Organization is billing restricted or suspended.
   (`user.notification_preferences_updated`).
 - **Impersonation:** reads show the target User's data; `POST`/`PUT` are refused with 403 `READ_ONLY_IMPERSONATION`.
 - Notifications are deleted 90 days after creation.
+
+---
+
+## 22. Privacy
+
+The legal documents are the Terms of Use (`terms`) and the Privacy Policy (`privacy`). Each one has numbered versions; a
+**relevant** version must be accepted, a **minor** one only creates a notification. While no document is published the
+lists are empty, nothing is required and nobody is blocked.
+
+| Endpoint | Method | Auth | Description |
+|---|---|---|---|
+| `/api/legal/documents/` | GET | public | Current version of each published document: `document`, `version`, `kind`, `published_on`, `summary` |
+| `/api/legal/documents/{document}/?language=pt-br` | GET | public | The same fields plus `title`, `language` and `sections`; 404 when not published. Without `language`, the request language applies |
+| `/api/accounts/users/me/legal-acceptances/` | GET | JWT | Accepted versions, newest first: `document`, `version`, `accepted_at`, `language` |
+| `/api/accounts/users/me/legal-acceptances/` | POST | JWT | `{"accepted_documents": [{"document": "terms", "version": 2}]}`; returns the history |
+
+- **Sections** are plain text: `{"id": "your-account", "title": "Your account", "blocks": [{"type": "paragraph" | "list",
+  "items": ["…"]}]}`. Never insert them as HTML. The `id` is the same in both languages.
+- **Sign-ups** (`/api/accounts/signup/` and `create-with-invite`) need the current version of every published document. A
+  missing or replaced version is a 400 with the message in `details.accepted_documents`.
+- **Pending acceptance:** after a relevant version, every signed-in request answers 403 `LEGAL_ACCEPTANCE_REQUIRED`, except
+  the session, sign-in, token refresh and verification, logout, password reset, email verification, both sign-ups, the public
+  invitation, the legal documents, the own acceptances and the impersonation exit.
+- **Accepting** needs every document of `pending_documents`: a missing one is a 400, a replaced version a 409
+  `INVALID_STATE` with `details.reason = "document_outdated"` (read the session again). Repeating it changes nothing.
+- **Impersonation:** the target's pending documents do not block the view, and accepting is refused with 403
+  `READ_ONLY_IMPERSONATION`. The staff member's own acceptance is required: `LEGAL_ACCEPTANCE_REQUIRED`
+  while viewing as another user is about the staff member, and `pending_documents` stays empty. Exit the impersonation, then
+  read the session again.

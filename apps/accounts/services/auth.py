@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 from django.db import transaction
@@ -17,6 +17,7 @@ from apps.accounts.utils.password_reset import password_reset_link
 from apps.accounts.utils.security_log import log_security_event
 from apps.accounts.utils.sessions import revoke_sessions
 from apps.billing.services import start_subscription
+from apps.privacy.services import accept_documents
 
 
 def _create_user(user_data: dict[str, Any]) -> User:
@@ -35,10 +36,12 @@ def register_owner(
     organization_data: dict[str, Any],
     member_data: dict[str, Any],
     on_user_created: Callable[[User], Any],
+    accepted_documents: Iterable[tuple[str, int]] = (),
     request: Request | None = None,
 ) -> Member:
     with transaction.atomic():
         user = _create_user(user_data)
+        accept_documents(user=user, accepted=accepted_documents, request=request)
         on_user_created(user)
         send_verification_email(user)
         profile_data = organization_data.pop('profile', None) or {}

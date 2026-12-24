@@ -4,7 +4,7 @@
 
 CrewForge is a Django REST API for organization-aware access control.
 
-- **Organizations**, **members**, **invitations**, **teams**, **files** (local disk or S3-compatible buckets, [ADR-015](../docs/adr/015-object-storage.md)), **audit trail**, **in-app notifications** (`apps/notifications/`, [ADR-016](../docs/adr/016-in-app-notifications.md)), **plans, limits and payments** (`apps/billing/`, [ADR-013](../docs/adr/013-plans-and-entitlements.md), [ADR-014](../docs/adr/014-payment-gateway.md))
+- **Organizations**, **members**, **invitations**, **teams**, **files** (local disk or S3-compatible buckets, [ADR-015](../docs/adr/015-object-storage.md)), **audit trail**, **in-app notifications** (`apps/notifications/`, [ADR-016](../docs/adr/016-in-app-notifications.md)), **plans, limits and payments** (`apps/billing/`, [ADR-013](../docs/adr/013-plans-and-entitlements.md), [ADR-014](../docs/adr/014-payment-gateway.md)), **legal documents and their acceptance** (`apps/privacy/`)
 - Organization context via session (`organization_id`) — JWT alone is NOT enough
 - Platform panel (`/api/platform/`, `apps/platform/`): staff-only, JWT + `User.platform_role`, the one exception to the Organization context ([ADR-009](../docs/adr/009-platform-access-outside-organization-context.md))
 - Role hierarchy: Owner > Admin > Manager > Member
@@ -41,6 +41,7 @@ Agents must NOT assume JWT alone is sufficient.
 | [`docs/reliability.md`](./docs/reliability.md) | Error handling, performance, caching, logging |
 | [`docs/quality.md`](./docs/quality.md) | Coverage targets, quality gates, debt tracking |
 | [`docs/frontend-integration-guide.md`](./docs/frontend-integration-guide.md) | Consuming the API from SPA frontends |
+| [`docs/legal-documents.md`](./docs/legal-documents.md) | Publishing a version of the Terms of Use or the Privacy Policy |
 | [`docs/patterns/`](./docs/patterns/) | Design patterns (structural, behavioral, creational, architectural) |
 | [`docs/exec-plans/`](./docs/exec-plans/) | Execution plans, tech debt tracker |
 | [`docs/design-docs/index.md`](./docs/design-docs/index.md) | Past architectural decisions with rationale |
@@ -60,6 +61,7 @@ Agents must NOT assume JWT alone is sufficient.
 - New write actions declare `audit_actions` (or call `record_audit_event`) so they land in the audit trail.
 - Import generics from `apps/generics/`, not from `apps/accounts/`.
 - Permission changes are high-impact: always add tests.
+- New public routes are added to `ALLOWED_WHILE_PENDING` (`apps/privacy/account_states.py`); never edit a published legal document.
 - Never commit secrets or put real values in `example.env`.
 
 ---

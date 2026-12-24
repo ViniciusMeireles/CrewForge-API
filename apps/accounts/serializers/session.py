@@ -5,6 +5,7 @@ from apps.accounts.serializers.organization import OrganizationListSerializer
 from apps.accounts.serializers.user import UserReadySerializer
 from apps.billing.choices import SubscriptionStatusChoices
 from apps.billing.delinquency_serializers import DelinquencySerializer
+from apps.privacy.serializers import LegalDocumentSummarySerializer
 
 
 class MemberPermissionsSerializer(serializers.ModelSerializer):
@@ -102,6 +103,9 @@ class SessionSerializer(serializers.Serializer):
     )
     impersonation = SessionImpersonationSerializer(allow_null=True, default=None)
     subscription = SessionSubscriptionSerializer(allow_null=True, default=None)
+    pending_documents = LegalDocumentSummarySerializer(
+        many=True, read_only=True, default=list
+    )
 
 
 class CookieSettingsSerializer(serializers.Serializer):

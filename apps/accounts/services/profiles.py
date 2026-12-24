@@ -17,6 +17,8 @@ PROFILE_AUDIT_EXCLUDE = (
     'is_staff',
     'is_superuser',
     'date_joined',
+    'accepted_terms_version',
+    'accepted_privacy_version',
 )
 
 

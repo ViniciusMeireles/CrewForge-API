@@ -349,12 +349,6 @@
   },
   {
     "actions": null,
-    "name": "admin:app_list",
-    "path": "admin/^(?P<app_label>auth|token_blacklist|accounts|teams|audit|billing|notifications)/$",
-    "view": "app_index"
-  },
-  {
-    "actions": null,
     "name": "admin:audit_auditevent_add",
     "path": "admin/audit/auditevent/add/",
     "view": "add_view"
@@ -2324,5 +2318,101 @@
     "name": "notifications:users-me-notification-preferences",
     "path": "api/accounts/users/me/notification-preferences/",
     "view": "NotificationPreferencesViewSet"
+  },
+  {
+    "actions": null,
+    "name": "privacy:legal-acceptances",
+    "path": "api/accounts/users/me/legal-acceptances/",
+    "view": "LegalAcceptanceView"
+  },
+  {
+    "actions": null,
+    "name": "admin:app_list",
+    "path": "admin/^(?P<app_label>auth|token_blacklist|accounts|teams|audit|billing|notifications|privacy)/$",
+    "view": "app_index"
+  },
+  {
+    "actions": null,
+    "name": "admin:privacy_legalacceptance_changelist",
+    "path": "admin/privacy/legalacceptance/",
+    "view": "changelist_view"
+  },
+  {
+    "actions": null,
+    "name": "privacy:legal-documents",
+    "path": "api/legal/documents/",
+    "view": "LegalDocumentListView"
+  },
+  {
+    "actions": null,
+    "name": "admin:privacy_legalacceptance_add",
+    "path": "admin/privacy/legalacceptance/add/",
+    "view": "add_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:privacy_legalacceptance_history",
+    "path": "admin/privacy/legalacceptance/<path:object_id>/history/",
+    "view": "history_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:",
+    "path": "admin/privacy/legalannouncement/<path:object_id>/",
+    "view": "view"
+  },
+  {
+    "actions": null,
+    "name": "admin:privacy_legalannouncement_change",
+    "path": "admin/privacy/legalannouncement/<path:object_id>/change/",
+    "view": "change_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:privacy_legalacceptance_change",
+    "path": "admin/privacy/legalacceptance/<path:object_id>/change/",
+    "view": "change_view"
+  },
+  {
+    "actions": null,
+    "name": "privacy:legal-document",
+    "path": "api/legal/documents/<str:document>/",
+    "view": "LegalDocumentView"
+  },
+  {
+    "actions": null,
+    "name": "admin:privacy_legalacceptance_delete",
+    "path": "admin/privacy/legalacceptance/<path:object_id>/delete/",
+    "view": "delete_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:privacy_legalannouncement_add",
+    "path": "admin/privacy/legalannouncement/add/",
+    "view": "add_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:",
+    "path": "admin/privacy/legalacceptance/<path:object_id>/",
+    "view": "view"
+  },
+  {
+    "actions": null,
+    "name": "admin:privacy_legalannouncement_history",
+    "path": "admin/privacy/legalannouncement/<path:object_id>/history/",
+    "view": "history_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:privacy_legalannouncement_delete",
+    "path": "admin/privacy/legalannouncement/<path:object_id>/delete/",
+    "view": "delete_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:privacy_legalannouncement_changelist",
+    "path": "admin/privacy/legalannouncement/",
+    "view": "changelist_view"
   }
 ]

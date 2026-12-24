@@ -25,6 +25,7 @@ Everything an agent needs to reason about the codebase lives here.
 | File | Purpose | Audience |
 |------|---------|----------|
 | [`frontend-integration-guide.md`](./frontend-integration-guide.md) | Consuming the API from SPA frontends | Frontend engineers, agents |
+| [`legal-documents.md`](./legal-documents.md) | Publishing a version of the Terms of Use or the Privacy Policy | Engineers, agents |
 
 ### Design Patterns
 
