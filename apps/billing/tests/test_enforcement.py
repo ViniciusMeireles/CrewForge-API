@@ -37,6 +37,7 @@ OUTSIDE_THE_ORGANIZATION = {
     'EmailVerificationResendView',
     'ImpersonationExitView',
     'LogoutView',
+    'NotificationPreferencesViewSet',
     'PasswordResetConfirmView',
     'PasswordResetRequestView',
     'PlanListView',
@@ -57,6 +58,7 @@ OUTSIDE_THE_ORGANIZATION = {
 BILLING_EXEMPT = {
     'BillingProfileView',
     'InvoiceListView',
+    'NotificationViewSet',
     'SubscriptionCancelView',
     'SubscriptionChangeView',
     'SubscriptionDiscardChangeView',

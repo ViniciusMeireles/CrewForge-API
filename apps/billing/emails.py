@@ -10,6 +10,7 @@ from apps.accounts.utils.language import resolve_recipient_language
 from apps.billing.choices import DelinquencyReasonChoices
 from apps.generics.mails.bases import CTAEmail, EmailBase
 from apps.generics.utils.db import queue_on_commit
+from apps.notifications.catalog import is_optional_email
 
 
 def billing_url() -> str:
@@ -43,6 +44,7 @@ class BillingEmail(EmailBase):
         self.days = days
         self.reason = reason
         self.cta = CTAEmail(url=billing_url(), text=str(_('Open plan and billing')))
+        self.preferences_footer = is_optional_email(type(self).__name__)
 
     def _format(self, text: str | Promise, escape_names: bool = False) -> str:
         ends_on = (
@@ -185,25 +187,36 @@ class ClosureWarningEmail(DelinquencyEmail):
     )
 
 
-def recipients(organization) -> list[tuple[str, str]]:
+def recipients(organization, email_class_name: str = '') -> list[tuple[str, str]]:
     from apps.billing.models.billing_profile import BillingProfile
+    from apps.notifications.catalog import BILLING_EMAIL_KEYS, get_type
+    from apps.notifications.services import wants_email
 
     found: list[tuple[str, str]] = []
     owner = organization.owner
+    owner_language = resolve_recipient_language(owner.user if owner else None)
     if owner is not None and owner.user.email:
-        found.append((owner.user.email, resolve_recipient_language(owner.user)))
+        found.append((owner.user.email, owner_language))
     profile = BillingProfile.objects.filter(organization=organization).first()
-    if profile is not None and profile.email:
-        language = found[0][1] if found else resolve_recipient_language()
-        if profile.email.lower() not in {email.lower() for email, _ in found}:
-            found.append((profile.email, language))
+    profile_email = profile.email if profile is not None else ''
+    if profile_email:
+        language = owner_language
+        if profile_email.lower() not in {email.lower() for email, _ in found}:
+            found.append((profile_email, language))
+    key = BILLING_EMAIL_KEYS.get(email_class_name)
+    if owner is not None and key and not wants_email(owner.user, get_type(key)):
+        owner_email = owner.user.email.lower()
+        if owner_email != profile_email.lower():
+            found = [item for item in found if item[0].lower() != owner_email]
     return found
 
 
 def queue_billing_email(email_class_name: str, organization, **kwargs) -> None:
     from apps.generics.tasks import send_email
+    from apps.notifications.services import notify_billing
 
-    for email, language in recipients(organization):
+    notify_billing(email_class_name, organization, kwargs)
+    for email, language in recipients(organization, email_class_name):
         queue_on_commit(
             lambda email=email, language=language: send_email.apply_async(
                 kwargs={

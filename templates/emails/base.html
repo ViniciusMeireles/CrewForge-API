@@ -113,6 +113,12 @@
                     {% endif %}
                   {% endif %}
                 </div>
+                {% if preferences_url %}
+                  <div style="font-size:11px; color:#999999;">
+                    {% trans 'You receive this email because of your notification preferences.' %}
+                    <a href="{{ preferences_url }}" style="color:{{ theme_color|default:'#002180' }}; text-decoration:none;">{% trans 'Manage notification emails' %}</a>
+                  </div>
+                {% endif %}
                 {% if unsubscribe_url %}
                   <div style="font-size:11px; color:#999999;">
                     {% blocktrans with unsubscribe_url=unsubscribe_url theme_color=theme_color %}

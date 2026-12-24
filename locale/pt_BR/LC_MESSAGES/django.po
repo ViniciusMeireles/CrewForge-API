@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CrewForge API\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 17:32+0000\n"
+"POT-Creation-Date: 2026-12-24 01:33+0000\n"
 "PO-Revision-Date: 2026-10-08 22:30+0000\n"
 "Last-Translator: CrewForge Dev <dev@crewforge.local>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -30,7 +30,7 @@ msgstr "Sua sessão terminou. Entre novamente."
 
 #: apps/accounts/choices.py:12 apps/accounts/choices.py:63
 #: apps/accounts/models/files.py:101 apps/accounts/tests/test_i18n.py:63
-#: apps/accounts/tests/test_i18n.py:71 apps/audit/choices.py:194
+#: apps/accounts/tests/test_i18n.py:71 apps/audit/choices.py:198
 #: apps/teams/choices.py:6
 msgid "Owner"
 msgstr "Proprietário"
@@ -270,7 +270,7 @@ msgstr ""
 msgid "Accept Invitation"
 msgstr "Aceitar convite"
 
-#: apps/accounts/emails.py:192
+#: apps/accounts/emails.py:192 apps/notifications/catalog.py:175
 #, python-brace-format
 msgid "Your organization {organization} was suspended"
 msgstr "Sua organização {organization} foi suspensa"
@@ -286,7 +286,7 @@ msgstr ""
 "conseguem acessá-la até que seja reativada. Em caso de dúvidas, fale com o "
 "suporte."
 
-#: apps/accounts/emails.py:201
+#: apps/accounts/emails.py:201 apps/notifications/catalog.py:184
 #, python-brace-format
 msgid "Your organization {organization} is active again"
 msgstr "Sua organização {organization} está ativa novamente"
@@ -300,7 +300,7 @@ msgstr ""
 "Sua organização {organization} foi reativada. Os membros podem acessá-la "
 "novamente."
 
-#: apps/accounts/emails.py:209
+#: apps/accounts/emails.py:209 apps/notifications/catalog.py:194
 #, python-brace-format
 msgid "You are now the owner of {organization}"
 msgstr "Agora você é dono de {organization}"
@@ -310,7 +310,7 @@ msgstr "Agora você é dono de {organization}"
 msgid "{system} transferred the ownership of {organization} to you."
 msgstr "A {system} transferiu a propriedade de {organization} para você."
 
-#: apps/accounts/emails.py:214
+#: apps/accounts/emails.py:214 apps/notifications/catalog.py:204
 #, python-brace-format
 msgid "Ownership of {organization} was transferred"
 msgstr "A propriedade de {organization} foi transferida"
@@ -323,6 +323,54 @@ msgid ""
 msgstr ""
 "A {system} transferiu a propriedade de {organization} para {new_owner}. Você "
 "continua como membro, com a função de admin."
+
+#: apps/accounts/emails.py:293
+#, python-brace-format
+msgid "{email} accepted the invitation to {organization}"
+msgstr "{email} aceitou o convite para {organization}"
+
+#: apps/accounts/emails.py:294
+#, python-brace-format
+msgid "{email} declined the invitation to {organization}"
+msgstr "{email} recusou o convite para {organization}"
+
+#: apps/accounts/emails.py:296
+#, python-brace-format
+msgid "{email} accepted the invitation to join {organization} as {role}."
+msgstr "{email} aceitou o convite para entrar em {organization} como {role}."
+
+#: apps/accounts/emails.py:299
+#, python-brace-format
+msgid "{email} declined the invitation to join {organization} as {role}."
+msgstr "{email} recusou o convite para entrar em {organization} como {role}."
+
+#: apps/accounts/emails.py:307
+msgid "Open invitations"
+msgstr "Abrir convites"
+
+#: apps/accounts/emails.py:312
+#, python-brace-format
+msgid "Your role in {organization} changed"
+msgstr "Sua função em {organization} mudou"
+
+#: apps/accounts/emails.py:313
+#, python-brace-format
+msgid "Your role in {organization} changed from {previous_role} to {role}."
+msgstr "Sua função em {organization} mudou de {previous_role} para {role}."
+
+#: apps/accounts/emails.py:317
+msgid "Open dashboard"
+msgstr "Abrir o painel"
+
+#: apps/accounts/emails.py:321 apps/notifications/catalog.py:167
+#, python-brace-format
+msgid "You were removed from {organization}"
+msgstr "Você foi removido de {organization}"
+
+#: apps/accounts/emails.py:322
+#, python-brace-format
+msgid "You were removed from {organization} and no longer have access to it."
+msgstr "Você foi removido de {organization} e não tem mais acesso a ela."
 
 #: apps/accounts/exceptions.py:9
 msgid "Your account is blocked. Contact support."
@@ -349,7 +397,9 @@ msgstr ""
 #: apps/accounts/models/member.py:33 apps/accounts/models/organization.py:67
 #: apps/accounts/models/organization.py:104 apps/audit/models/audit_event.py:23
 #: apps/billing/models/billing_profile.py:26
-#: apps/billing/models/subscription.py:23 apps/platform/filters.py:144
+#: apps/billing/models/subscription.py:23 apps/notifications/choices.py:9
+#: apps/notifications/choices.py:13
+#: apps/notifications/models/notification.py:22 apps/platform/filters.py:144
 #: apps/platform/filters.py:152 apps/teams/models/team.py:25
 msgid "Organization"
 msgstr "Organização"
@@ -440,6 +490,7 @@ msgid "Stored Files"
 msgstr "Arquivos armazenados"
 
 #: apps/accounts/models/invitation.py:24
+#: apps/notifications/models/notification_preference.py:14
 msgid "Email"
 msgstr "E-mail"
 
@@ -507,7 +558,9 @@ msgid "Member associated with the invitation"
 msgstr "Membro associado ao convite"
 
 #: apps/accounts/models/invitation.py:89 apps/accounts/models/member.py:26
-#: apps/audit/choices.py:185 apps/platform/filters.py:146
+#: apps/audit/choices.py:189 apps/notifications/models/notification.py:14
+#: apps/notifications/models/notification_preference.py:11
+#: apps/platform/filters.py:146
 msgid "User"
 msgstr "Usuário"
 
@@ -527,7 +580,7 @@ msgstr "Data e hora em que o último e-mail de convite foi enviado"
 msgid "Invitation"
 msgstr "Convite"
 
-#: apps/accounts/models/invitation.py:106
+#: apps/accounts/models/invitation.py:106 apps/notifications/choices.py:7
 msgid "Invitations"
 msgstr "Convites"
 
@@ -1096,7 +1149,7 @@ msgstr ""
 msgid "The invitation email has been sent successfully."
 msgstr "O e-mail de convite foi enviado com sucesso."
 
-#: apps/accounts/views/invitations.py:119 apps/accounts/views/members.py:98
+#: apps/accounts/views/invitations.py:119 apps/accounts/views/members.py:99
 msgid "The invitation is expired or the user is already a member."
 msgstr "O convite expirou ou o usuário já é membro."
 
@@ -1131,7 +1184,7 @@ msgstr "Retorna um convite destinado ao usuário autenticado."
 msgid "Invitation not found."
 msgstr "Convite não encontrado."
 
-#: apps/accounts/views/invitations.py:182 apps/accounts/views/members.py:60
+#: apps/accounts/views/invitations.py:182 apps/accounts/views/members.py:61
 msgid "The secret key of the invitation."
 msgstr "A chave secreta do convite."
 
@@ -1192,11 +1245,11 @@ msgstr ""
 msgid "Invitation declined successfully."
 msgstr "Convite recusado com sucesso."
 
-#: apps/accounts/views/members.py:65
+#: apps/accounts/views/members.py:66
 msgid "Join with invitation"
 msgstr "Entrar com convite"
 
-#: apps/accounts/views/members.py:67
+#: apps/accounts/views/members.py:68
 msgid ""
 "Create the member of the authenticated user from the invitation identified "
 "by its secret key."
@@ -1204,29 +1257,29 @@ msgstr ""
 "Cria o membro do usuário autenticado a partir do convite identificado pela "
 "chave secreta."
 
-#: apps/accounts/views/members.py:117
+#: apps/accounts/views/members.py:118
 msgid "Invitation not found or already accepted/expired."
 msgstr "Convite não encontrado, já aceito ou expirado."
 
-#: apps/accounts/views/members.py:130
+#: apps/accounts/views/members.py:131
 msgid "Update member role"
 msgstr "Atualizar função do membro"
 
-#: apps/accounts/views/members.py:131
+#: apps/accounts/views/members.py:132
 msgid "Change the role of the member."
 msgstr "Altera a função do membro."
 
-#: apps/accounts/views/members.py:208
+#: apps/accounts/views/members.py:222
 msgid ""
 "This route is not available anymore. Use the `create_with_invite` route "
 "instead."
 msgstr "Esta rota não está mais disponível. Use a rota `create_with_invite`."
 
-#: apps/accounts/views/members.py:255
+#: apps/accounts/views/members.py:269
 msgid "Role form options"
 msgstr "Opções do formulário de função"
 
-#: apps/accounts/views/members.py:257
+#: apps/accounts/views/members.py:271
 msgid ""
 "Return the choices of the member role form. Send a field name as query "
 "parameter to get only that field."
@@ -1384,14 +1437,16 @@ msgid "Organization accessed"
 msgstr "Organização acessada"
 
 #: apps/audit/choices.py:10 apps/generics/choices.py:16
+#: apps/notifications/catalog.py:174
 msgid "Organization suspended"
 msgstr "Organização suspensa"
 
-#: apps/audit/choices.py:13
+#: apps/audit/choices.py:13 apps/notifications/catalog.py:183
 msgid "Organization reactivated"
 msgstr "Organização reativada"
 
-#: apps/audit/choices.py:17
+#: apps/audit/choices.py:17 apps/notifications/catalog.py:193
+#: apps/notifications/catalog.py:203
 msgid "Ownership transferred"
 msgstr "Propriedade transferida"
 
@@ -1540,184 +1595,188 @@ msgid "Profile updated"
 msgstr "Perfil atualizado"
 
 #: apps/audit/choices.py:87
+msgid "Notification preferences updated"
+msgstr "Preferências de notificação atualizadas"
+
+#: apps/audit/choices.py:91
 msgid "Platform role changed"
 msgstr "Função na plataforma alterada"
 
-#: apps/audit/choices.py:89 apps/generics/choices.py:15
+#: apps/audit/choices.py:93 apps/generics/choices.py:15
 msgid "Account blocked"
 msgstr "Conta bloqueada"
 
-#: apps/audit/choices.py:90
+#: apps/audit/choices.py:94
 msgid "Account unblocked"
 msgstr "Conta desbloqueada"
 
-#: apps/audit/choices.py:93
+#: apps/audit/choices.py:97
 msgid "Sessions ended by platform support"
 msgstr "Sessões encerradas pelo suporte da plataforma"
 
-#: apps/audit/choices.py:97
+#: apps/audit/choices.py:101
 msgid "Verification email resent"
 msgstr "E-mail de verificação reenviado"
 
-#: apps/audit/choices.py:101
+#: apps/audit/choices.py:105
 msgid "Password reset forced"
 msgstr "Redefinição de senha forçada"
 
-#: apps/audit/choices.py:105
+#: apps/audit/choices.py:109
 msgid "Viewed by platform support"
 msgstr "Visualizada pelo suporte da plataforma"
 
-#: apps/audit/choices.py:109
+#: apps/audit/choices.py:113
 msgid "Viewing session ended"
 msgstr "Sessão de visualização encerrada"
 
-#: apps/audit/choices.py:113
+#: apps/audit/choices.py:117
 msgid "Viewing session expired"
 msgstr "Sessão de visualização expirada"
 
-#: apps/audit/choices.py:117
+#: apps/audit/choices.py:121
 msgid "Trial started"
 msgstr "Teste iniciado"
 
-#: apps/audit/choices.py:121
+#: apps/audit/choices.py:125
 msgid "Subscription activated"
 msgstr "Assinatura ativada"
 
-#: apps/audit/choices.py:125
+#: apps/audit/choices.py:129 apps/notifications/catalog.py:76
 msgid "Plan changed"
 msgstr "Plano alterado"
 
-#: apps/audit/choices.py:129
+#: apps/audit/choices.py:133
 msgid "Change scheduled"
 msgstr "Mudança agendada"
 
-#: apps/audit/choices.py:133
+#: apps/audit/choices.py:137
 msgid "Scheduled change canceled"
 msgstr "Mudança agendada cancelada"
 
-#: apps/audit/choices.py:137
+#: apps/audit/choices.py:141 apps/notifications/catalog.py:82
 msgid "Cancellation scheduled"
 msgstr "Cancelamento agendado"
 
-#: apps/audit/choices.py:141
+#: apps/audit/choices.py:145
 msgid "Subscription resumed"
 msgstr "Assinatura retomada"
 
-#: apps/audit/choices.py:145
+#: apps/audit/choices.py:149
 msgid "Subscription canceled"
 msgstr "Assinatura cancelada"
 
-#: apps/audit/choices.py:149
+#: apps/audit/choices.py:153 apps/notifications/catalog.py:94
 msgid "Payment overdue"
 msgstr "Pagamento em atraso"
 
-#: apps/audit/choices.py:153
+#: apps/audit/choices.py:157
 msgid "Organization restricted"
 msgstr "Organização restrita"
 
-#: apps/audit/choices.py:157
+#: apps/audit/choices.py:161
 msgid "Organization suspended for non-payment"
 msgstr "Organização suspensa por falta de pagamento"
 
-#: apps/audit/choices.py:161
+#: apps/audit/choices.py:165
 msgid "Subscription reactivated"
 msgstr "Assinatura reativada"
 
-#: apps/audit/choices.py:163
+#: apps/audit/choices.py:167
 msgid "Invoice paid"
 msgstr "Fatura paga"
 
-#: apps/audit/choices.py:164
+#: apps/audit/choices.py:168
 msgid "Invoice refunded"
 msgstr "Fatura estornada"
 
-#: apps/audit/choices.py:165
+#: apps/audit/choices.py:169
 msgid "Billing details updated"
 msgstr "Dados de cobrança atualizados"
 
-#: apps/audit/choices.py:168
+#: apps/audit/choices.py:172
 msgid "Plan changed by the platform"
 msgstr "Plano alterado pela plataforma"
 
-#: apps/audit/choices.py:172
+#: apps/audit/choices.py:176
 msgid "Negotiated price set"
 msgstr "Preço negociado definido"
 
-#: apps/audit/choices.py:176
+#: apps/audit/choices.py:180
 msgid "Negotiated price removed"
 msgstr "Preço negociado removido"
 
-#: apps/audit/choices.py:178
+#: apps/audit/choices.py:182
 msgid "Plan created"
 msgstr "Plano criado"
 
-#: apps/audit/choices.py:179
+#: apps/audit/choices.py:183
 msgid "Plan updated"
 msgstr "Plano atualizado"
 
-#: apps/audit/choices.py:180
+#: apps/audit/choices.py:184
 msgid "Plan deactivated"
 msgstr "Plano desativado"
 
-#: apps/audit/choices.py:181
+#: apps/audit/choices.py:185
 msgid "Plan reactivated"
 msgstr "Plano reativado"
 
-#: apps/audit/choices.py:186 apps/platform/apps.py:10 apps/platform/views.py:83
+#: apps/audit/choices.py:190 apps/platform/apps.py:10 apps/platform/views.py:83
 msgid "Platform"
 msgstr "Plataforma"
 
-#: apps/audit/choices.py:187 templates/drf_spectacular/swagger_ui.html:133
+#: apps/audit/choices.py:191 templates/drf_spectacular/swagger_ui.html:133
 msgid "System"
 msgstr "Sistema"
 
-#: apps/audit/choices.py:195
+#: apps/audit/choices.py:199
 msgid "Previous owner role"
 msgstr "Função anterior do dono"
 
-#: apps/audit/choices.py:196
+#: apps/audit/choices.py:200
 msgid "New owner role"
 msgstr "Função do novo dono"
 
-#: apps/audit/choices.py:197 apps/billing/models/invoice.py:36
+#: apps/audit/choices.py:201 apps/billing/models/invoice.py:36
 #: apps/billing/models/plan.py:83 apps/billing/models/subscription.py:29
 msgid "Plan"
 msgstr "Plano"
 
-#: apps/audit/choices.py:198
+#: apps/audit/choices.py:202
 msgid "Subscription status"
 msgstr "Status da assinatura"
 
-#: apps/audit/choices.py:199 apps/billing/models/subscription.py:52
+#: apps/audit/choices.py:203 apps/billing/models/subscription.py:52
 msgid "Courtesy"
 msgstr "Cortesia"
 
-#: apps/audit/choices.py:200 apps/billing/models/invoice.py:39
+#: apps/audit/choices.py:204 apps/billing/models/invoice.py:39
 #: apps/billing/models/subscription.py:42
 msgid "Cycle"
 msgstr "Ciclo"
 
-#: apps/audit/choices.py:201 apps/billing/models/subscription.py:127
+#: apps/audit/choices.py:205 apps/billing/models/subscription.py:127
 msgid "Negotiated price"
 msgstr "Preço negociado"
 
-#: apps/audit/choices.py:202
+#: apps/audit/choices.py:206
 msgid "Maximum members"
 msgstr "Máximo de membros"
 
-#: apps/audit/choices.py:203
+#: apps/audit/choices.py:207
 msgid "Maximum teams"
 msgstr "Máximo de equipes"
 
-#: apps/audit/choices.py:204
+#: apps/audit/choices.py:208
 msgid "Storage (MB)"
 msgstr "Armazenamento (MB)"
 
-#: apps/audit/choices.py:205
+#: apps/audit/choices.py:209
 msgid "Audit trail"
 msgstr "Trilha de auditoria"
 
-#: apps/audit/choices.py:206
+#: apps/audit/choices.py:210
 msgid "Audit retention (days)"
 msgstr "Retenção da auditoria (dias)"
 
@@ -1730,6 +1789,7 @@ msgid "Filter by target type together with target ID."
 msgstr "Filtre pelo tipo do registro junto com o ID do registro."
 
 #: apps/audit/models/audit_event.py:14 apps/generics/models/abstracts.py:19
+#: apps/notifications/models/notification.py:28
 msgid "Created At"
 msgstr "Criado em"
 
@@ -1870,6 +1930,7 @@ msgid "Audit Events"
 msgstr "Eventos de auditoria"
 
 #: apps/billing/apps.py:21 apps/billing/views.py:40
+#: apps/notifications/choices.py:6
 msgid "Billing"
 msgstr "Cobrança"
 
@@ -1985,16 +2046,16 @@ msgstr "Upgrade"
 msgid "Downgrade"
 msgstr "Downgrade"
 
-#: apps/billing/emails.py:45
+#: apps/billing/emails.py:46
 msgid "Open plan and billing"
 msgstr "Abrir plano e cobrança"
 
-#: apps/billing/emails.py:92
+#: apps/billing/emails.py:94 apps/notifications/catalog.py:65
 #, python-brace-format
 msgid "The trial of {organization} ends on {date}"
 msgstr "O teste de {organization} termina em {date}"
 
-#: apps/billing/emails.py:94
+#: apps/billing/emails.py:96
 #, python-brace-format
 msgid ""
 "The {plan} trial of {organization} ends on {date}. Choose a paid plan to "
@@ -2005,12 +2066,12 @@ msgstr ""
 "para manter os limites e recursos; caso contrário, a organização passa para "
 "o plano Free. Seus dados são mantidos."
 
-#: apps/billing/emails.py:101
+#: apps/billing/emails.py:103 apps/notifications/catalog.py:71
 #, python-brace-format
 msgid "Payment confirmed for {organization}"
 msgstr "Pagamento confirmado para {organization}"
 
-#: apps/billing/emails.py:103
+#: apps/billing/emails.py:105
 #, python-brace-format
 msgid ""
 "We received the payment of {amount} for {organization}. Its {plan} plan is "
@@ -2019,22 +2080,22 @@ msgstr ""
 "Recebemos o pagamento de {amount} para {organization}. O plano {plan} está "
 "ativo."
 
-#: apps/billing/emails.py:109
+#: apps/billing/emails.py:111 apps/notifications/catalog.py:77
 #, python-brace-format
 msgid "The plan of {organization} changed"
 msgstr "O plano de {organization} mudou"
 
-#: apps/billing/emails.py:110
+#: apps/billing/emails.py:112
 #, python-brace-format
 msgid "{organization} is now on the {plan} plan."
 msgstr "{organization} agora está no plano {plan}."
 
-#: apps/billing/emails.py:114
+#: apps/billing/emails.py:116 apps/notifications/catalog.py:83
 #, python-brace-format
 msgid "The subscription of {organization} will end"
 msgstr "A assinatura de {organization} vai terminar"
 
-#: apps/billing/emails.py:116
+#: apps/billing/emails.py:118
 #, python-brace-format
 msgid ""
 "The {plan} subscription of {organization} ends on {date}. Then it moves to "
@@ -2045,12 +2106,12 @@ msgstr ""
 "organização passa para o plano Free e seus limites. Seus dados são mantidos. "
 "Você pode retomar a assinatura até lá."
 
-#: apps/billing/emails.py:123
+#: apps/billing/emails.py:125 apps/notifications/catalog.py:89
 #, python-brace-format
 msgid "The subscription of {organization} ended"
 msgstr "A assinatura de {organization} terminou"
 
-#: apps/billing/emails.py:125
+#: apps/billing/emails.py:127
 #, python-brace-format
 msgid ""
 "{organization} moved to the Free plan. Your data is kept. You can choose a "
@@ -2059,12 +2120,12 @@ msgstr ""
 "{organization} passou para o plano Free. Seus dados são mantidos. Você pode "
 "escolher um plano pago novamente a qualquer momento."
 
-#: apps/billing/emails.py:140
+#: apps/billing/emails.py:142 apps/notifications/catalog.py:95
 #, python-brace-format
 msgid "Payment overdue for {organization}"
 msgstr "Pagamento em atraso de {organization}"
 
-#: apps/billing/emails.py:142
+#: apps/billing/emails.py:144
 #, python-brace-format
 msgid ""
 "The payment of {amount} for {organization} is overdue. Pay by {date} to keep "
@@ -2073,12 +2134,12 @@ msgstr ""
 "O pagamento de {amount} de {organization} está em atraso. Pague até {date} "
 "para manter o acesso completo."
 
-#: apps/billing/emails.py:148
+#: apps/billing/emails.py:150 apps/notifications/catalog.py:102
 #, python-brace-format
 msgid "{organization} is now read-only"
 msgstr "{organization} agora está somente para leitura"
 
-#: apps/billing/emails.py:150
+#: apps/billing/emails.py:152
 #, python-brace-format
 msgid ""
 "{organization} is read-only because a payment of {amount} is overdue. Pay it "
@@ -2088,7 +2149,7 @@ msgstr ""
 "está em atraso. Pague para recuperar o acesso completo. Caso contrário, o "
 "acesso será suspenso em {date}."
 
-#: apps/billing/emails.py:154
+#: apps/billing/emails.py:156
 #, python-brace-format
 msgid ""
 "{organization} is read-only because a payment of {amount} was disputed. "
@@ -2099,12 +2160,12 @@ msgstr ""
 "contestado. Cancele a assinatura para continuar usando a organização no "
 "plano Free. Caso contrário, o acesso será suspenso em {date}."
 
-#: apps/billing/emails.py:161
+#: apps/billing/emails.py:163 apps/notifications/catalog.py:109
 #, python-brace-format
 msgid "{organization} was suspended for non-payment"
 msgstr "{organization} foi suspensa por falta de pagamento"
 
-#: apps/billing/emails.py:163
+#: apps/billing/emails.py:165
 #, python-brace-format
 msgid ""
 "Nobody can use {organization} until the payment of {amount} is made. Without "
@@ -2115,7 +2176,7 @@ msgstr ""
 "ele, a assinatura será encerrada em {date} e a organização passará para o "
 "plano Free. Seus dados são mantidos."
 
-#: apps/billing/emails.py:168
+#: apps/billing/emails.py:170
 #, python-brace-format
 msgid ""
 "Nobody can use {organization} because a payment of {amount} was disputed. "
@@ -2127,12 +2188,12 @@ msgstr ""
 "agora. Caso contrário, a assinatura será encerrada em {date}. Seus dados são "
 "mantidos."
 
-#: apps/billing/emails.py:175
+#: apps/billing/emails.py:177 apps/notifications/catalog.py:116
 #, python-brace-format
 msgid "Your subscription will be closed on {date}"
 msgstr "Sua assinatura será encerrada em {date}"
 
-#: apps/billing/emails.py:177
+#: apps/billing/emails.py:179
 #, python-brace-format
 msgid ""
 "The payment of {amount} for {organization} is still open. Pay it before "
@@ -2143,7 +2204,7 @@ msgstr ""
 "{date} para manter o plano {plan}. Nesse dia, a assinatura será encerrada e "
 "a organização passará para o plano Free. Seus dados são mantidos."
 
-#: apps/billing/emails.py:182
+#: apps/billing/emails.py:184
 #, python-brace-format
 msgid ""
 "A payment of {amount} for {organization} is still disputed. On {date} the "
@@ -2824,6 +2885,7 @@ msgid "When the record was initially created"
 msgstr "Quando o registro foi criado"
 
 #: apps/generics/models/abstracts.py:24
+#: apps/notifications/models/notification_preference.py:15
 msgid "Updated At"
 msgstr "Atualizado em"
 
@@ -3014,6 +3076,209 @@ msgstr ""
 msgid "Maximum: {max}."
 msgstr "Máximo: {max}."
 
+#: apps/notifications/apps.py:8 apps/notifications/models/notification.py:35
+#: apps/notifications/views.py:23
+msgid "Notifications"
+msgstr "Notificações"
+
+#: apps/notifications/catalog.py:64
+msgid "Trial ending"
+msgstr "Fim do teste"
+
+#: apps/notifications/catalog.py:66
+msgid "Choose a plan to keep using it."
+msgstr "Escolha um plano para continuar usando."
+
+#: apps/notifications/catalog.py:70
+msgid "Payment confirmed"
+msgstr "Pagamento confirmado"
+
+#: apps/notifications/catalog.py:72
+#, python-brace-format
+msgid "Invoice of {amount} paid."
+msgstr "Fatura de {amount} paga."
+
+#: apps/notifications/catalog.py:78
+#, python-brace-format
+msgid "Now on {plan}."
+msgstr "Agora no plano {plan}."
+
+#: apps/notifications/catalog.py:84
+#, python-brace-format
+msgid "It ends on {date}."
+msgstr "Ela termina em {date}."
+
+#: apps/notifications/catalog.py:88
+msgid "Subscription ended"
+msgstr "Assinatura encerrada"
+
+#: apps/notifications/catalog.py:90
+msgid "It is now on the free plan."
+msgstr "Agora ela está no plano gratuito."
+
+#: apps/notifications/catalog.py:96
+#, python-brace-format
+msgid "Pay by {date} to avoid restrictions."
+msgstr "Pague até {date} para evitar restrições."
+
+#: apps/notifications/catalog.py:101
+msgid "Organization read-only"
+msgstr "Organização somente leitura"
+
+#: apps/notifications/catalog.py:103
+msgid "Pay the overdue invoice to restore access."
+msgstr "Pague a fatura em atraso para restaurar o acesso."
+
+#: apps/notifications/catalog.py:108
+msgid "Suspended for non-payment"
+msgstr "Suspensa por falta de pagamento"
+
+#: apps/notifications/catalog.py:110
+msgid "Only the owner can enter, to pay."
+msgstr "Só o dono pode entrar, para pagar."
+
+#: apps/notifications/catalog.py:115
+msgid "Closure warning"
+msgstr "Aviso de encerramento"
+
+#: apps/notifications/catalog.py:117
+#, python-brace-format
+msgid "{organization} moves to the free plan."
+msgstr "{organization} passa para o plano gratuito."
+
+#: apps/notifications/catalog.py:124
+msgid "Invitation received"
+msgstr "Convite recebido"
+
+#: apps/notifications/catalog.py:125
+#, python-brace-format
+msgid "{organization} invited you as {role}"
+msgstr "{organization} convidou você como {role}"
+
+#: apps/notifications/catalog.py:134 apps/notifications/catalog.py:145
+msgid "Invitation answered"
+msgstr "Convite respondido"
+
+#: apps/notifications/catalog.py:135
+#, python-brace-format
+msgid "{email} accepted the invitation as {role}"
+msgstr "{email} aceitou o convite como {role}"
+
+#: apps/notifications/catalog.py:146
+#, python-brace-format
+msgid "{email} declined the invitation as {role}"
+msgstr "{email} recusou o convite como {role}"
+
+#: apps/notifications/catalog.py:156
+msgid "Role changed"
+msgstr "Função alterada"
+
+#: apps/notifications/catalog.py:157
+#, python-brace-format
+msgid "Your role in {organization} changed from {previous_role} to {role}"
+msgstr "Sua função em {organization} mudou de {previous_role} para {role}"
+
+#: apps/notifications/catalog.py:166
+msgid "Removed from an organization"
+msgstr "Removido de uma organização"
+
+#: apps/notifications/catalog.py:176
+msgid "Its members can't access it until it is reactivated."
+msgstr "Os membros não podem acessá-la até ser reativada."
+
+#: apps/notifications/catalog.py:185
+msgid "Its members can access it again."
+msgstr "Os membros podem acessá-la de novo."
+
+#: apps/notifications/catalog.py:205
+msgid "You remain a member as an admin."
+msgstr "Você continua como admin."
+
+#: apps/notifications/choices.py:8
+msgid "Membership"
+msgstr "Participação"
+
+#: apps/notifications/choices.py:14 apps/platform/filters.py:151
+msgid "Account"
+msgstr "Conta"
+
+#: apps/notifications/filters.py:10
+msgid "Only unread (true) or only read (false) notifications."
+msgstr "Somente não lidas (true) ou somente lidas (false)."
+
+#: apps/notifications/models/notification.py:24
+#: apps/notifications/models/notification_preference.py:13
+msgid "Type"
+msgstr "Tipo"
+
+#: apps/notifications/models/notification.py:25
+msgid "Parameters"
+msgstr "Parâmetros"
+
+#: apps/notifications/models/notification.py:26
+msgid "Read At"
+msgstr "Lida em"
+
+#: apps/notifications/models/notification.py:34
+msgid "Notification"
+msgstr "Notificação"
+
+#: apps/notifications/models/notification_preference.py:18
+msgid "Notification preference"
+msgstr "Preferência de notificação"
+
+#: apps/notifications/models/notification_preference.py:19
+msgid "Notification preferences"
+msgstr "Preferências de notificação"
+
+#: apps/notifications/serializers.py:112
+msgid "Each notification type can appear only once."
+msgstr "Cada tipo de notificação pode aparecer só uma vez."
+
+#: apps/notifications/serializers.py:118
+msgid "This notification email cannot be turned off."
+msgstr "Este e-mail de notificação não pode ser desativado."
+
+#: apps/notifications/views.py:24
+msgid "Users"
+msgstr "Usuários"
+
+#: apps/notifications/views.py:29
+msgid "List my notifications"
+msgstr "Listar minhas notificações"
+
+#: apps/notifications/views.py:31
+msgid ""
+"List the notifications of the authenticated user, newest first: their "
+"account notifications plus those of the session Organization."
+msgstr ""
+"Lista as notificações do usuário autenticado, das mais recentes para as mais "
+"antigas: as notificações da conta mais as da Organização da sessão."
+
+#: apps/notifications/views.py:57
+msgid "Count my unread notifications"
+msgstr "Contar minhas notificações não lidas"
+
+#: apps/notifications/views.py:73
+msgid "Mark a notification as read"
+msgstr "Marcar uma notificação como lida"
+
+#: apps/notifications/views.py:78
+msgid "Marked as read."
+msgstr "Marcada como lida."
+
+#: apps/notifications/views.py:88
+msgid "Mark every visible notification as read"
+msgstr "Marcar todas as notificações visíveis como lidas"
+
+#: apps/notifications/views.py:112
+msgid "My notification email preferences"
+msgstr "Minhas preferências de e-mail de notificação"
+
+#: apps/notifications/views.py:122
+msgid "Update my notification email preferences"
+msgstr "Atualizar minhas preferências de e-mail de notificação"
+
 #: apps/platform/choices.py:6
 msgid "Exit"
 msgstr "Saída"
@@ -3054,10 +3319,6 @@ msgstr "Excluir dono"
 #: apps/platform/filters.py:149
 msgid "Scope"
 msgstr "Escopo"
-
-#: apps/platform/filters.py:151
-msgid "Account"
-msgstr "Conta"
 
 #: apps/platform/impersonation.py:32
 msgid "The user was blocked, so the viewing session ended."
@@ -3169,7 +3430,7 @@ msgstr "Este plano já está inativo."
 msgid "This plan is already active."
 msgstr "Este plano já está ativo."
 
-#: apps/platform/plans.py:154 apps/platform/services.py:325
+#: apps/platform/plans.py:154 apps/platform/services.py:328
 msgid "This organization is deleted."
 msgstr "Esta organização foi excluída."
 
@@ -3218,44 +3479,44 @@ msgstr "Este código já está em uso."
 msgid "Use lowercase letters, numbers and hyphens."
 msgstr "Use letras minúsculas, números e hífens."
 
-#: apps/platform/services.py:86
+#: apps/platform/services.py:89
 msgid "This user account is deleted."
 msgstr "A conta deste usuário foi excluída."
 
-#: apps/platform/services.py:94
+#: apps/platform/services.py:97
 msgid "This organization is already suspended."
 msgstr "Esta organização já está suspensa."
 
-#: apps/platform/services.py:126
+#: apps/platform/services.py:129
 msgid "This organization is already active."
 msgstr "Esta organização já está ativa."
 
-#: apps/platform/services.py:171
+#: apps/platform/services.py:174
 msgid "This member can no longer become the owner."
 msgstr "Este membro não pode mais se tornar o dono."
 
-#: apps/platform/services.py:222
+#: apps/platform/services.py:225
 msgid "You can't block your own account."
 msgstr "Você não pode bloquear a própria conta."
 
-#: apps/platform/services.py:225
+#: apps/platform/services.py:228
 msgid "This user is already blocked."
 msgstr "Este usuário já está bloqueado."
 
-#: apps/platform/services.py:243
+#: apps/platform/services.py:246
 msgid "This user is not blocked."
 msgstr "Este usuário não está bloqueado."
 
-#: apps/platform/services.py:266
+#: apps/platform/services.py:269
 msgid "This user's email is already verified."
 msgstr "O e-mail deste usuário já está verificado."
 
-#: apps/platform/services.py:270
+#: apps/platform/services.py:273
 #, python-brace-format
 msgid "Wait {seconds} seconds before sending again."
 msgstr "Aguarde {seconds} segundos para enviar novamente."
 
-#: apps/platform/services.py:337
+#: apps/platform/services.py:340
 msgid "This organization has a paid subscription."
 msgstr "Esta organização tem uma assinatura paga."
 
@@ -3670,11 +3931,11 @@ msgstr ""
 "chamador pode atribuir nela e `member` oculta membros já presentes nela. Sem "
 "uma equipe válida, apenas gerentes da organização recebem funções."
 
-#: config/settings/base.py:366
+#: config/settings/base.py:367
 msgid "CrewForge API"
 msgstr "CrewForge API"
 
-#: config/settings/base.py:368
+#: config/settings/base.py:369
 msgid ""
 "API service for managing accounts, teams, and permissions with "
 "comprehensive\n"
@@ -3695,7 +3956,7 @@ msgstr ""
 "corporativo.\n"
 "    "
 
-#: config/settings/base.py:543
+#: config/settings/base.py:550
 msgid "CrewForge"
 msgstr "CrewForge"
 
@@ -3770,6 +4031,15 @@ msgid "All rights reserved"
 msgstr "Todos os direitos reservados"
 
 #: templates/emails/base.html:118
+msgid "You receive this email because of your notification preferences."
+msgstr ""
+"Você recebe este e-mail por causa das suas preferências de notificação."
+
+#: templates/emails/base.html:119
+msgid "Manage notification emails"
+msgstr "Gerenciar e-mails de notificação"
+
+#: templates/emails/base.html:124
 #, python-format
 msgid ""
 "\n"

@@ -350,7 +350,7 @@
   {
     "actions": null,
     "name": "admin:app_list",
-    "path": "admin/^(?P<app_label>auth|token_blacklist|accounts|teams|audit|billing)/$",
+    "path": "admin/^(?P<app_label>auth|token_blacklist|accounts|teams|audit|billing|notifications)/$",
     "view": "app_index"
   },
   {
@@ -2193,5 +2193,136 @@
     "name": "billing:closure_warning_email_preview",
     "path": "email-preview/billing/closure-warning/",
     "view": "view"
+  },
+  {
+    "actions": null,
+    "name": "admin:notifications_notification_changelist",
+    "path": "admin/notifications/notification/",
+    "view": "changelist_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:notifications_notification_add",
+    "path": "admin/notifications/notification/add/",
+    "view": "add_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:notifications_notification_history",
+    "path": "admin/notifications/notification/<path:object_id>/history/",
+    "view": "history_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:notifications_notification_delete",
+    "path": "admin/notifications/notification/<path:object_id>/delete/",
+    "view": "delete_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:notifications_notification_change",
+    "path": "admin/notifications/notification/<path:object_id>/change/",
+    "view": "change_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:",
+    "path": "admin/notifications/notification/<path:object_id>/",
+    "view": "view"
+  },
+  {
+    "actions": null,
+    "name": "admin:notifications_notificationpreference_changelist",
+    "path": "admin/notifications/notificationpreference/",
+    "view": "changelist_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:notifications_notificationpreference_add",
+    "path": "admin/notifications/notificationpreference/add/",
+    "view": "add_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:notifications_notificationpreference_history",
+    "path": "admin/notifications/notificationpreference/<path:object_id>/history/",
+    "view": "history_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:notifications_notificationpreference_delete",
+    "path": "admin/notifications/notificationpreference/<path:object_id>/delete/",
+    "view": "delete_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:notifications_notificationpreference_change",
+    "path": "admin/notifications/notificationpreference/<path:object_id>/change/",
+    "view": "change_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:",
+    "path": "admin/notifications/notificationpreference/<path:object_id>/",
+    "view": "view"
+  },
+  {
+    "actions": null,
+    "name": "accounts:invitation_answered_email_preview",
+    "path": "email-preview/accounts/invitation/answered/",
+    "view": "view"
+  },
+  {
+    "actions": null,
+    "name": "accounts:role_changed_email_preview",
+    "path": "email-preview/accounts/member/role-changed/",
+    "view": "view"
+  },
+  {
+    "actions": null,
+    "name": "accounts:member_removed_email_preview",
+    "path": "email-preview/accounts/member/removed/",
+    "view": "view"
+  },
+  {
+    "actions": {
+      "get": "list"
+    },
+    "name": "notifications:notifications-list",
+    "path": "api/notifications/^$",
+    "view": "NotificationViewSet"
+  },
+  {
+    "actions": {
+      "post": "read_all"
+    },
+    "name": "notifications:notifications-read-all",
+    "path": "api/notifications/^read-all/$",
+    "view": "NotificationViewSet"
+  },
+  {
+    "actions": {
+      "get": "unread_count"
+    },
+    "name": "notifications:notifications-unread-count",
+    "path": "api/notifications/^unread-count/$",
+    "view": "NotificationViewSet"
+  },
+  {
+    "actions": {
+      "post": "read"
+    },
+    "name": "notifications:notifications-read",
+    "path": "api/notifications/^(?P<pk>[^/.]+)/read/$",
+    "view": "NotificationViewSet"
+  },
+  {
+    "actions": {
+      "get": "retrieve",
+      "put": "update"
+    },
+    "name": "notifications:users-me-notification-preferences",
+    "path": "api/accounts/users/me/notification-preferences/",
+    "view": "NotificationPreferencesViewSet"
   }
 ]

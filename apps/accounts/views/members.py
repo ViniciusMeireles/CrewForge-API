@@ -46,6 +46,7 @@ from apps.generics.utils.schema import (
     extend_schema_model_view_set,
     extend_schema_update,
 )
+from apps.notifications.services import notify_member_removed, notify_role_changed
 
 
 @extend_schema_model_view_set(
@@ -168,6 +169,19 @@ class MemberViewSet(
     options_custom_actions = {'update_role': 'form_options_update_role'}
 
     base_filters = {'is_active': True}
+
+    def perform_update(self, serializer):
+        previous_role = serializer.instance.role
+        with self.audited():
+            super().perform_update(serializer)
+            if self.action == 'update_role':
+                notify_role_changed(serializer.instance, previous_role)
+
+    def perform_destroy(self, instance):
+        with self.audited():
+            super().perform_destroy(instance)
+            if instance.user_id != self.request.user.pk:
+                notify_member_removed(instance)
 
     def get_serializer_class(self):
         """Get the serializer class for the view."""

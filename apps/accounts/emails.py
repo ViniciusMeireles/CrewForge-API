@@ -216,3 +216,107 @@ class OwnershipTransferredPreviousOwnerEmail(OrganizationNoticeEmail):
         '{system} transferred the ownership of {organization} to {new_owner}. You '
         'remain a member as an admin.'
     )
+
+
+def frontend_link(path: str) -> str:
+    base = (settings.FRONTEND_URL or '').rstrip('/')
+    return f'{base}{path}'
+
+
+def role_label(value: str) -> str:
+    from apps.accounts.choices import MemberRoleChoices
+
+    try:
+        return str(MemberRoleChoices(value).label)
+    except ValueError:
+        return value
+
+
+class MembershipNoticeEmail(EmailBase):
+    """Optional notice about an Invitation or a Member, per notification preference."""
+
+    template_name = 'accounts/emails/base.html'
+    preferences_footer = True
+
+    def __init__(
+        self,
+        *,
+        organization_name: str,
+        email: str = '',
+        role: str = '',
+        previous_role: str = '',
+        accepted: bool = True,
+        **kwargs,
+    ):
+        super().__init__(**kwargs)
+        self.organization_name = organization_name
+        self.invited_email = email
+        self.role = role
+        self.previous_role = previous_role
+        self.accepted = accepted
+
+    def _format(self, text, escape_names: bool = False) -> str:
+        names = {
+            'organization': self.organization_name,
+            'email': self.invited_email,
+            'role': role_label(self.role),
+            'previous_role': role_label(self.previous_role),
+        }
+        if escape_names:
+            names = {key: escape(value) for key, value in names.items()}
+        return str(text).format(**names)
+
+    def get_subject(self) -> str:
+        return self._format(self.subject)
+
+    def get_title(self) -> str:
+        return self._format(self.subject)
+
+    def get_content(self) -> str:
+        return self._format(self.content, escape_names=True)
+
+    @classmethod
+    def get_preview_kwargs(cls, **kwargs) -> dict:
+        kwargs = super().get_preview_kwargs(**kwargs)
+        kwargs.update(
+            {
+                'organization_name': 'Acme Inc',
+                'email': 'maria@example.com',
+                'role': 'member',
+                'previous_role': 'manager',
+            }
+        )
+        return kwargs
+
+
+class InvitationAnsweredEmail(MembershipNoticeEmail):
+    accepted_subject = _('{email} accepted the invitation to {organization}')
+    declined_subject = _('{email} declined the invitation to {organization}')
+    accepted_content = _(
+        '{email} accepted the invitation to join {organization} as {role}.'
+    )
+    declined_content = _(
+        '{email} declined the invitation to join {organization} as {role}.'
+    )
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.subject = self.accepted_subject if self.accepted else self.declined_subject
+        self.content = self.accepted_content if self.accepted else self.declined_content
+        self.cta = CTAEmail(
+            url=frontend_link('/management/invitations'), text=_('Open invitations')
+        )
+
+
+class RoleChangedEmail(MembershipNoticeEmail):
+    subject = _('Your role in {organization} changed')
+    content = _('Your role in {organization} changed from {previous_role} to {role}.')
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.cta = CTAEmail(url=frontend_link('/dashboard'), text=_('Open dashboard'))
+
+
+class MemberRemovedEmail(MembershipNoticeEmail):
+    subject = _('You were removed from {organization}')
+    content = _('You were removed from {organization} and no longer have access to it.')

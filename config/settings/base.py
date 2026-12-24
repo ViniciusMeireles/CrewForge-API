@@ -62,6 +62,7 @@ LOCAL_APPS = [
     'apps.audit',
     'apps.platform',
     'apps.billing',
+    'apps.notifications',
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -384,6 +385,7 @@ SPECTACULAR_SETTINGS = {
         'apps.audit.urls',
         'apps.platform.urls',
         'apps.billing.urls',
+        'apps.notifications.urls',
     ],
     'ENUM_NAME_OVERRIDES': {
         'StoredFileAccess': 'apps.accounts.choices.StoredFileAccess',
@@ -531,7 +533,12 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'apps.billing.tasks.progress_delinquency',
         'schedule': crontab(minute=0, hour=9),
     },
+    'purge-notifications': {
+        'task': 'apps.notifications.tasks.purge_notifications',
+        'schedule': crontab(minute=0, hour=4),
+    },
 }
+NOTIFICATION_RETENTION_DAYS = 90
 AUDIT_RETENTION_PURGE_ENABLED = (
     os.environ.get('AUDIT_RETENTION_PURGE_ENABLED', 'True').lower() == 'true'
 )

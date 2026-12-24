@@ -128,6 +128,9 @@ class MemberWithInviteCreateSerializer(MemberModelSerializer):
         )
         instance = super().save(**kwargs)
         invitation.accept(member=instance, check=False)
+        from apps.notifications.services import notify_invitation_answered
+
+        notify_invitation_answered(invitation, user, accepted=True)
         return instance
 
 

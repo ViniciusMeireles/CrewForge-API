@@ -100,12 +100,15 @@ urlpatterns = authentication_urlpatterns + accounts_urlpatterns
 if settings.ENVIRONMENT in ['local_development', 'test']:
     from apps.accounts.emails import (
         EmailVerificationEmail,
+        InvitationAnsweredEmail,
         InvitationEmail,
+        MemberRemovedEmail,
         OrganizationReactivatedEmail,
         OrganizationSuspendedEmail,
         OwnershipTransferredNewOwnerEmail,
         OwnershipTransferredPreviousOwnerEmail,
         PasswordResetRequestEmail,
+        RoleChangedEmail,
     )
 
     urlpatterns += [
@@ -143,5 +146,20 @@ if settings.ENVIRONMENT in ['local_development', 'test']:
             route='email-preview/accounts/organization/ownership/previous-owner/',
             view=OwnershipTransferredPreviousOwnerEmail.as_view(),
             name='ownership_previous_owner_email_preview',
+        ),
+        path(
+            route='email-preview/accounts/invitation/answered/',
+            view=InvitationAnsweredEmail.as_view(),
+            name='invitation_answered_email_preview',
+        ),
+        path(
+            route='email-preview/accounts/member/role-changed/',
+            view=RoleChangedEmail.as_view(),
+            name='role_changed_email_preview',
+        ),
+        path(
+            route='email-preview/accounts/member/removed/',
+            view=MemberRemovedEmail.as_view(),
+            name='member_removed_email_preview',
         ),
     ]

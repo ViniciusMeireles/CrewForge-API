@@ -2717,6 +2717,49 @@ paths:
       responses:
         '200':
           description: Password changed successfully.
+  /api/accounts/users/me/notification-preferences/:
+    get:
+      operationId: accounts_users_me_notification_preferences_retrieve
+      summary: My notification email preferences
+      tags:
+      - Users
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferences'
+          description: ''
+    put:
+      operationId: accounts_users_me_notification_preferences_update
+      summary: Update my notification email preferences
+      tags:
+      - Users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationPreferencesUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NotificationPreferencesUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NotificationPreferencesUpdateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferences'
+          description: ''
   /api/audit/events/:
     get:
       operationId: audit_events_list
@@ -2797,6 +2840,7 @@ paths:
           - user.impersonation_ended
           - user.impersonation_expired
           - user.impersonation_started
+          - user.notification_preferences_updated
           - user.password_reset_forced
           - user.platform_role_changed
           - user.profile.updated
@@ -2849,6 +2893,7 @@ paths:
           * `auth.email.verified` - Email verified
           * `auth.email_verification.failed` - Failed email verification attempt
           * `user.profile.updated` - Profile updated
+          * `user.notification_preferences_updated` - Notification preferences updated
           * `user.platform_role_changed` - Platform role changed
           * `user.blocked` - Account blocked
           * `user.unblocked` - Account unblocked
@@ -3499,6 +3544,129 @@ paths:
               schema:
                 $ref: '#/components/schemas/Overview'
           description: ''
+  /api/notifications/:
+    get:
+      operationId: notifications_list
+      description: 'List the notifications of the authenticated user, newest first:
+        their account notifications plus those of the session Organization.'
+      summary: List my notifications
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: unread
+        schema:
+          type: boolean
+        description: Only unread (true) or only read (false) notifications.
+      tags:
+      - Notifications
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNotificationList'
+          description: ''
+  /api/notifications/{id}/read/:
+    post:
+      operationId: notifications_read_create
+      description: |-
+        Mixin for views to add user, member, and organization properties.
+
+        Requests made while the session's Organization is suspended are refused with
+        ``ORGANIZATION_SUSPENDED`` (and the context is dropped) before the permission
+        checks, except for the user-level actions listed in
+        ``organization_context_exempt_actions``.
+
+        The billing state is checked next (ADR-015): writes are refused with
+        ``BILLING_RESTRICTED`` while the Organization is read-only, and every request
+        with ``BILLING_SUSPENDED`` while it is suspended. Views that set
+        ``billing_state_exempt`` stay available, for the Owner only while suspended.
+      summary: Mark a notification as read
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Notification.
+        required: true
+      tags:
+      - Notifications
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '204':
+          description: Marked as read.
+  /api/notifications/read-all/:
+    post:
+      operationId: notifications_read_all_create
+      description: |-
+        Mixin for views to add user, member, and organization properties.
+
+        Requests made while the session's Organization is suspended are refused with
+        ``ORGANIZATION_SUSPENDED`` (and the context is dropped) before the permission
+        checks, except for the user-level actions listed in
+        ``organization_context_exempt_actions``.
+
+        The billing state is checked next (ADR-015): writes are refused with
+        ``BILLING_RESTRICTED`` while the Organization is read-only, and every request
+        with ``BILLING_SUSPENDED`` while it is suspended. Views that set
+        ``billing_state_exempt`` stay available, for the Owner only while suspended.
+      summary: Mark every visible notification as read
+      tags:
+      - Notifications
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationReadAll'
+          description: ''
+  /api/notifications/unread-count/:
+    get:
+      operationId: notifications_unread_count_retrieve
+      description: |-
+        Mixin for views to add user, member, and organization properties.
+
+        Requests made while the session's Organization is suspended are refused with
+        ``ORGANIZATION_SUSPENDED`` (and the context is dropped) before the permission
+        checks, except for the user-level actions listed in
+        ``organization_context_exempt_actions``.
+
+        The billing state is checked next (ADR-015): writes are refused with
+        ``BILLING_RESTRICTED`` while the Organization is read-only, and every request
+        with ``BILLING_SUSPENDED`` while it is suspended. Views that set
+        ``billing_state_exempt`` stay available, for the Owner only while suspended.
+      summary: Count my unread notifications
+      tags:
+      - Notifications
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationUnreadCount'
+          description: ''
   /api/platform/audit-events/:
     get:
       operationId: platform_audit_events_list
@@ -3579,6 +3747,7 @@ paths:
           - user.impersonation_ended
           - user.impersonation_expired
           - user.impersonation_started
+          - user.notification_preferences_updated
           - user.password_reset_forced
           - user.platform_role_changed
           - user.profile.updated
@@ -3631,6 +3800,7 @@ paths:
           * `auth.email.verified` - Email verified
           * `auth.email_verification.failed` - Failed email verification attempt
           * `user.profile.updated` - Profile updated
+          * `user.notification_preferences_updated` - Notification preferences updated
           * `user.platform_role_changed` - Platform role changed
           * `user.blocked` - Account blocked
           * `user.unblocked` - Account unblocked
@@ -5906,6 +6076,7 @@ components:
       - auth.email.verified
       - auth.email_verification.failed
       - user.profile.updated
+      - user.notification_preferences_updated
       - user.platform_role_changed
       - user.blocked
       - user.unblocked
@@ -5982,6 +6153,7 @@ components:
         * `auth.email.verified` - Email verified
         * `auth.email_verification.failed` - Failed email verification attempt
         * `user.profile.updated` - Profile updated
+        * `user.notification_preferences_updated` - Notification preferences updated
         * `user.platform_role_changed` - Platform role changed
         * `user.blocked` - Account blocked
         * `user.unblocked` - Account unblocked
@@ -6099,6 +6271,7 @@ components:
             * `auth.email.verified` - Email verified
             * `auth.email_verification.failed` - Failed email verification attempt
             * `user.profile.updated` - Profile updated
+            * `user.notification_preferences_updated` - Notification preferences updated
             * `user.platform_role_changed` - Platform role changed
             * `user.blocked` - Account blocked
             * `user.unblocked` - Account unblocked
@@ -6362,6 +6535,18 @@ components:
         immediate:
           type: boolean
           nullable: true
+    CategoryEnum:
+      enum:
+      - billing
+      - invitations
+      - membership
+      - organization
+      type: string
+      description: |-
+        * `billing` - Billing
+        * `invitations` - Invitations
+        * `membership` - Membership
+        * `organization` - Organization
     ChangePasswordRequest:
       type: object
       properties:
@@ -7760,6 +7945,130 @@ components:
         * `processing` - Processing
         * `authorized` - Authorized
         * `canceled` - Canceled
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        type:
+          type: string
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategoryEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        link:
+          type: string
+          nullable: true
+          readOnly: true
+        organization:
+          allOf:
+          - $ref: '#/components/schemas/NotificationOrganization'
+          readOnly: true
+          nullable: true
+        is_read:
+          type: boolean
+          readOnly: true
+        read_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - category
+      - created_at
+      - id
+      - is_read
+      - link
+      - organization
+      - read_at
+      - text
+      - title
+      - type
+    NotificationOrganization:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
+    NotificationPreference:
+      type: object
+      properties:
+        type:
+          type: string
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        label:
+          type: string
+        mandatory:
+          type: boolean
+        email:
+          type: boolean
+      required:
+      - category
+      - email
+      - label
+      - mandatory
+      - type
+    NotificationPreferenceUpdateItemRequest:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        email:
+          type: boolean
+      required:
+      - email
+      - type
+    NotificationPreferences:
+      type: object
+      properties:
+        preferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationPreference'
+      required:
+      - preferences
+    NotificationPreferencesUpdateRequest:
+      type: object
+      properties:
+        preferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationPreferenceUpdateItemRequest'
+      required:
+      - preferences
+    NotificationReadAll:
+      type: object
+      properties:
+        updated:
+          type: integer
+      required:
+      - updated
+    NotificationUnreadCount:
+      type: object
+      properties:
+        count:
+          type: integer
+      required:
+      - count
     NullEnum:
       enum:
       - null
@@ -8648,6 +8957,31 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MemberModel'
+    PaginatedNotificationList:
+      type: object
+      required:
+      - count
+      - next
+      - previous
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
     PaginatedOrganizationImageList:
       type: object
       required:
@@ -9319,6 +9653,7 @@ components:
             * `auth.email.verified` - Email verified
             * `auth.email_verification.failed` - Failed email verification attempt
             * `user.profile.updated` - Profile updated
+            * `user.notification_preferences_updated` - Notification preferences updated
             * `user.platform_role_changed` - Platform role changed
             * `user.blocked` - Account blocked
             * `user.unblocked` - Account unblocked
@@ -11772,6 +12107,40 @@ components:
           minLength: 1
       required:
       - token
+    TypeEnum:
+      enum:
+      - billing.trial_ending
+      - billing.payment_confirmed
+      - billing.plan_changed
+      - billing.cancellation_scheduled
+      - billing.subscription_ended
+      - billing.invoice_overdue
+      - billing.restricted
+      - billing.suspended
+      - billing.closure_warning
+      - invitation.answered
+      - member.role_changed
+      - member.removed
+      - organization.suspended
+      - organization.reactivated
+      - organization.ownership_transferred
+      type: string
+      description: |-
+        * `billing.trial_ending` - Trial ending
+        * `billing.payment_confirmed` - Payment confirmed
+        * `billing.plan_changed` - Plan changed
+        * `billing.cancellation_scheduled` - Cancellation scheduled
+        * `billing.subscription_ended` - Subscription ended
+        * `billing.invoice_overdue` - Payment overdue
+        * `billing.restricted` - Organization read-only
+        * `billing.suspended` - Suspended for non-payment
+        * `billing.closure_warning` - Closure warning
+        * `invitation.answered` - Invitation answered
+        * `member.role_changed` - Role changed
+        * `member.removed` - Removed from an organization
+        * `organization.suspended` - Organization suspended
+        * `organization.reactivated` - Organization reactivated
+        * `organization.ownership_transferred` - Ownership transferred
     Usage:
       type: object
       properties:
