@@ -31,6 +31,9 @@ ENDED_MESSAGES = {
     ImpersonationEndReasonChoices.USER_BLOCKED: _(
         'The user was blocked, so the viewing session ended.'
     ),
+    ImpersonationEndReasonChoices.ACCOUNT_DELETION: _(
+        'The deletion of this account was scheduled, so the viewing session ended.'
+    ),
 }
 DEFAULT_ENDED_MESSAGE = _('The viewing session ended.')
 
@@ -58,6 +61,7 @@ def can_be_impersonated(staff, target) -> bool:
         target.pk != staff.pk
         and target.is_active
         and not target.is_blocked
+        and target.deletion_scheduled_for is None
         and not target.is_platform_staff
     )
 
@@ -176,6 +180,8 @@ def resolve_impersonation(request, staff):
     target = impersonation.target
     if target.is_blocked:
         reason = ImpersonationEndReasonChoices.USER_BLOCKED
+    elif target.deletion_scheduled_for is not None:
+        reason = ImpersonationEndReasonChoices.ACCOUNT_DELETION
     elif (
         impersonation.is_expired()
         or not staff.is_platform_staff

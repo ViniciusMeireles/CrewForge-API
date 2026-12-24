@@ -138,6 +138,18 @@ class User(AbstractUser, BaseModel):
         verbose_name=_('Accepted Privacy Version'),
         help_text=_('Last accepted version of the Privacy Policy; 0 for none'),
     )
+    deletion_scheduled_for = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name=_('Deletion Scheduled For'),
+        help_text=_('When the account will be anonymized; empty when not scheduled'),
+    )
+    anonymized_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name=_('Anonymized At'),
+        help_text=_('When the personal data of the user was erased'),
+    )
 
     objects = UserManager()
 
@@ -147,6 +159,10 @@ class User(AbstractUser, BaseModel):
     @property
     def is_blocked(self) -> bool:
         return self.blocked_at is not None
+
+    @property
+    def is_anonymized(self) -> bool:
+        return self.anonymized_at is not None
 
     @property
     def is_platform_staff(self) -> bool:

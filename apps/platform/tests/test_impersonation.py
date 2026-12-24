@@ -5,7 +5,7 @@ from django.test import SimpleTestCase
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status as http_status
-from rest_framework.test import APIClient, APITestCase
+from rest_framework.test import APIClient, APIRequestFactory, APITestCase
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.accounts.choices import MemberRoleChoices, OrganizationStatusChoices
@@ -17,6 +17,7 @@ from apps.audit.models.audit_event import AuditEvent
 from apps.platform.choices import ImpersonationEndReasonChoices
 from apps.platform.impersonation import resolve_impersonation
 from apps.platform.models import Impersonation
+from apps.privacy.services import schedule_account_deletion
 
 REASON = 'Checking why invitations do not show up.'
 
@@ -55,6 +56,26 @@ class ImpersonationTestCase(APITestCase):
 
     def session(self):
         return self.staff_client.get(reverse('accounts:session'))
+
+    def test_scheduled_user_cannot_be_viewed(self):
+        self.target.deletion_scheduled_for = timezone.now()
+        self.target.save()
+        response = self.start()
+        self.assertGreaterEqual(response.status_code, 400)
+        self.assertFalse(Impersonation.objects.exists())
+
+    def test_scheduling_ends_the_viewing_session(self):
+        self.start()
+        schedule_account_deletion(self.target, self.request(), requested_by='platform')
+        impersonation = Impersonation.objects.get()
+        self.assertIsNotNone(impersonation.ended_at)
+        self.assertEqual(impersonation.end_reason, 'account_deletion')
+
+    def request(self):
+        request = APIRequestFactory().post('/')
+        request.user = self.staff
+        request.session = {}
+        return request
 
     def test_start_returns_the_session_as_the_user(self):
         response = self.start()

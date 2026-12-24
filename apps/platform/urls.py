@@ -4,6 +4,7 @@ from rest_framework import routers
 from apps.platform.views import (
     ImpersonationExitView,
     PlatformAuditEventViewSet,
+    PlatformDeletionViewSet,
     PlatformOrganizationViewSet,
     PlatformOverviewView,
     PlatformPlanViewSet,
@@ -16,6 +17,7 @@ router = routers.DefaultRouter()
 router.register(r'organizations', PlatformOrganizationViewSet, basename='organizations')
 router.register(r'users', PlatformUserViewSet, basename='users')
 router.register(r'plans', PlatformPlanViewSet, basename='plans')
+router.register(r'deletions', PlatformDeletionViewSet, basename='deletions')
 router.register(r'audit-events', PlatformAuditEventViewSet, basename='audit_events')
 
 urlpatterns = [

@@ -156,15 +156,24 @@ class OrganizationNoticeEmail(EmailBase):
 
     template_name = 'accounts/emails/base.html'
 
-    def __init__(self, *, organization_name: str, new_owner_name: str = '', **kwargs):
+    def __init__(
+        self,
+        *,
+        organization_name: str,
+        new_owner_name: str = '',
+        previous_owner_name: str = '',
+        **kwargs,
+    ):
         super().__init__(**kwargs)
         self.organization_name = organization_name
+        self.previous_owner_name = previous_owner_name
         self.new_owner_name = new_owner_name
 
     def _format(self, text, escape_names: bool = False) -> str:
         names = {
             'organization': self.organization_name,
             'new_owner': self.new_owner_name,
+            'previous_owner': self.previous_owner_name,
         }
         if escape_names:
             names = {key: escape(value) for key, value in names.items()}
@@ -183,7 +192,11 @@ class OrganizationNoticeEmail(EmailBase):
     def get_preview_kwargs(cls, **kwargs) -> dict:
         kwargs = super().get_preview_kwargs(**kwargs)
         kwargs.update(
-            {'organization_name': 'Acme Inc', 'new_owner_name': 'Maria Silva'}
+            {
+                'organization_name': 'Acme Inc',
+                'new_owner_name': 'Maria Silva',
+                'previous_owner_name': 'João Souza',
+            }
         )
         return kwargs
 
@@ -215,6 +228,19 @@ class OwnershipTransferredPreviousOwnerEmail(OrganizationNoticeEmail):
     content = _(
         '{system} transferred the ownership of {organization} to {new_owner}. You '
         'remain a member as an admin.'
+    )
+
+
+class OwnershipTransferredByOwnerNewOwnerEmail(OwnershipTransferredNewOwnerEmail):
+    content = _('{previous_owner} transferred the ownership of {organization} to you.')
+
+
+class OwnershipTransferredByOwnerPreviousOwnerEmail(
+    OwnershipTransferredPreviousOwnerEmail
+):
+    content = _(
+        'You transferred the ownership of {organization} to {new_owner}. You remain '
+        'a member as an admin.'
     )
 
 

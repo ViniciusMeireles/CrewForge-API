@@ -1,12 +1,13 @@
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from apps.accounts.choices import MemberRoleChoices, OrganizationStatusChoices
+from apps.accounts.choices import OrganizationStatusChoices
 from apps.accounts.models.member import Member
 from apps.accounts.models.organization import Organization
+from apps.accounts.services import ownership
+from apps.accounts.services.ownership import queue_organization_notice
 from apps.accounts.utils.email_verification import (
     send_verification_email,
     verification_cooldown_remaining,
@@ -15,7 +16,7 @@ from apps.accounts.utils.language import resolve_recipient_language
 from apps.accounts.utils.password_reset import password_reset_link
 from apps.accounts.utils.sessions import revoke_sessions
 from apps.audit.choices import AuditActionChoices, AuditActorTypeChoices
-from apps.audit.services import label_for, record_audit_event
+from apps.audit.services import record_audit_event
 from apps.billing.choices import SubscriptionCourtesyChoices, SubscriptionStatusChoices
 from apps.billing.models.plan import Plan
 from apps.billing.models.subscription import Subscription
@@ -23,16 +24,14 @@ from apps.generics.errors import CooldownThrottled, InvalidState
 from apps.generics.utils.db import queue_on_commit
 from apps.platform.choices import ImpersonationEndReasonChoices
 from apps.platform.impersonation import end_impersonations_of
+from apps.privacy.choices import DeletionRequesterChoices
+from apps.privacy.services import cancel_account_deletion, schedule_account_deletion
 
 User = get_user_model()
 
 
 def _reason_metadata(reason: str) -> dict:
     return {'reason': reason} if reason else {}
-
-
-def _ref(instance) -> dict | None:
-    return {'id': instance.pk, 'label': label_for(instance)} if instance else None
 
 
 def _record_organization_event(request, action, organization, reason, changes=()):
@@ -56,25 +55,6 @@ def _record_account_event(request, action, user, reason, changes=()):
         metadata=_reason_metadata(reason),
         actor_type=AuditActorTypeChoices.PLATFORM,
         subject_user_id=user.pk,
-    )
-
-
-def _queue_organization_notice(email_class_name: str, user, **kwargs) -> None:
-    """Email ``user`` after the commit; the action never waits for or fails on it."""
-    from apps.accounts.tasks import send_organization_notice_email
-    from apps.notifications.services import notify_organization_notice
-
-    if user is not None:
-        notify_organization_notice(email_class_name, user, kwargs)
-    if user is None or not user.email:
-        return
-    email = user.email
-    language = resolve_recipient_language(user)
-    queue_on_commit(
-        lambda: send_organization_notice_email(
-            email_class_name, [email], kwargs, language=language
-        ),
-        f'{email_class_name} for user {user.pk}',
     )
 
 
@@ -116,7 +96,7 @@ def suspend_organization(request, organization: Organization, reason: str):
         changes=[{'field': 'status', 'before': 'active', 'after': 'suspended'}],
     )
     owner = organization.owner.user if organization.owner else None
-    _queue_organization_notice(
+    queue_organization_notice(
         'OrganizationSuspendedEmail', owner, organization_name=organization.name
     )
     return organization
@@ -148,75 +128,18 @@ def reactivate_organization(request, organization: Organization, reason: str = '
         changes=[{'field': 'status', 'before': 'suspended', 'after': 'active'}],
     )
     owner = organization.owner.user if organization.owner else None
-    _queue_organization_notice(
+    queue_organization_notice(
         'OrganizationReactivatedEmail', owner, organization_name=organization.name
     )
     return organization
 
 
-@transaction.atomic
 def transfer_ownership(
     request, organization: Organization, member: Member, reason: str
 ):
-    """New owner becomes Owner, the previous one Admin, all or nothing (BR-18)."""
-    organization = _locked_organization(organization.pk)
-    members = {
-        m.pk: m
-        for m in Member.objects.select_for_update(of=('self',))
-        .select_related('user')
-        .filter_actives()
-        .filter(organization=organization)
-        .filter(Q(pk=member.pk) | Q(role=MemberRoleChoices.OWNER))
-        .order_by('pk')
-    }
-    new_owner = members.get(member.pk)
-    if new_owner is None or new_owner.role == MemberRoleChoices.OWNER:
-        raise InvalidState(_('This member can no longer become the owner.'))
-    previous_owner = next(
-        (m for m in members.values() if m.role == MemberRoleChoices.OWNER), None
+    return ownership.transfer_ownership(
+        request, organization, member_id=member.pk, reason=reason
     )
-    changes = [
-        {'field': 'owner', 'before': _ref(previous_owner), 'after': _ref(new_owner)},
-    ]
-    if previous_owner is not None:
-        changes.append(
-            {
-                'field': 'previous_owner_role',
-                'before': previous_owner.role,
-                'after': MemberRoleChoices.ADMIN,
-            }
-        )
-        previous_owner.role = MemberRoleChoices.ADMIN
-        previous_owner.save(update_fields=['role', 'updated_at'])
-    changes.append(
-        {
-            'field': 'new_owner_role',
-            'before': new_owner.role,
-            'after': MemberRoleChoices.OWNER,
-        }
-    )
-    new_owner.role = MemberRoleChoices.OWNER
-    new_owner.save(update_fields=['role', 'updated_at'])
-    _record_organization_event(
-        request,
-        AuditActionChoices.ORGANIZATION_OWNERSHIP_TRANSFERRED,
-        organization,
-        reason,
-        changes=changes,
-    )
-    _queue_organization_notice(
-        'OwnershipTransferredNewOwnerEmail',
-        new_owner.user,
-        organization_name=organization.name,
-    )
-    if previous_owner is not None:
-        _queue_organization_notice(
-            'OwnershipTransferredPreviousOwnerEmail',
-            previous_owner.user,
-            organization_name=organization.name,
-            new_owner_name=label_for(new_owner.user),
-        )
-    return organization
 
 
 @transaction.atomic
@@ -298,6 +221,22 @@ def force_password_reset(request, user, reason: str = ''):
     _record_account_event(
         request, AuditActionChoices.USER_PASSWORD_RESET_FORCED, user, reason
     )
+    return user
+
+
+def schedule_user_deletion(request, user, reason: str):
+    schedule_account_deletion(
+        user, request, requested_by=DeletionRequesterChoices.PLATFORM, reason=reason
+    )
+    user.refresh_from_db()
+    return user
+
+
+def cancel_user_deletion(request, user, reason: str):
+    cancel_account_deletion(
+        user, request, requested_by=DeletionRequesterChoices.PLATFORM, reason=reason
+    )
+    user.refresh_from_db()
     return user
 
 

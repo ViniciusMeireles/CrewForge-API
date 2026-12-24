@@ -17,6 +17,12 @@ class LegalAcceptanceRequired(CodedErrorMixin, PermissionDenied):
     error_code = ErrorCode.LEGAL_ACCEPTANCE_REQUIRED
 
 
+class AccountDeletionScheduled(CodedErrorMixin, PermissionDenied):
+    default_detail = _('This account is scheduled for deletion.')
+    default_code = 'account_deletion_scheduled'
+    error_code = ErrorCode.ACCOUNT_DELETION_SCHEDULED
+
+
 class OrganizationSuspended(CodedErrorMixin, PermissionDenied):
     default_detail = _('This organization is suspended. Contact support.')
     default_code = 'organization_suspended'

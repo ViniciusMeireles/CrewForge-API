@@ -105,6 +105,8 @@ if settings.ENVIRONMENT in ['local_development', 'test']:
         MemberRemovedEmail,
         OrganizationReactivatedEmail,
         OrganizationSuspendedEmail,
+        OwnershipTransferredByOwnerNewOwnerEmail,
+        OwnershipTransferredByOwnerPreviousOwnerEmail,
         OwnershipTransferredNewOwnerEmail,
         OwnershipTransferredPreviousOwnerEmail,
         PasswordResetRequestEmail,
@@ -146,6 +148,18 @@ if settings.ENVIRONMENT in ['local_development', 'test']:
             route='email-preview/accounts/organization/ownership/previous-owner/',
             view=OwnershipTransferredPreviousOwnerEmail.as_view(),
             name='ownership_previous_owner_email_preview',
+        ),
+        path(
+            route='email-preview/accounts/organization/ownership/by-owner/new-owner/',
+            view=OwnershipTransferredByOwnerNewOwnerEmail.as_view(),
+            name='ownership_by_owner_new_owner_email_preview',
+        ),
+        path(
+            route=(
+                'email-preview/accounts/organization/ownership/by-owner/previous-owner/'
+            ),
+            view=OwnershipTransferredByOwnerPreviousOwnerEmail.as_view(),
+            name='ownership_by_owner_previous_owner_email_preview',
         ),
         path(
             route='email-preview/accounts/invitation/answered/',

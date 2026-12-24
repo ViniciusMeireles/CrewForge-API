@@ -96,7 +96,7 @@ class StoredFile(BaseModel):
     )
     owner = models.ForeignKey(
         to=settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
         related_name='stored_files',
         verbose_name=_('Owner'),
         help_text=_('Owner of the file'),

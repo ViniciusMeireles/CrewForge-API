@@ -32,6 +32,7 @@ from rest_framework.settings import api_settings
 
 from apps.generics.fields.fields import get_python_type
 from apps.generics.types import OptionType, PageDataType
+from apps.generics.utils.people import person_label
 
 log = logging.getLogger(__name__)
 
@@ -110,7 +111,7 @@ class OptionBaseSerializer[T](serializers.Serializer):
             label = getattr(obj, self._option_label_field, None)
             if label is None and isinstance(obj, models.Model):
                 label = str(obj)
-        return str(label) if label is not None else ''
+        return str(person_label(label)) if label is not None else ''
 
 
 # Dynamic classes are cached so each (type, base) pair yields a single class.

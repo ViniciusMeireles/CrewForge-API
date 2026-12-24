@@ -24,6 +24,7 @@ from apps.generics.mixins.views import FilterOptionsMixin
 from apps.platform.choices import ImpersonationEndReasonChoices
 from apps.platform.filters import (
     PlatformAuditEventFilter,
+    PlatformDeletionFilter,
     PlatformMemberFilter,
     PlatformOrganizationFilter,
     PlatformUserFilter,
@@ -51,6 +52,7 @@ from apps.platform.serializers import (
     NegotiatedPriceSerializer,
     OwnershipTransferSerializer,
     PlatformAuditEventSerializer,
+    PlatformDeletionSerializer,
     PlatformInvitationSerializer,
     PlatformInvoiceSerializer,
     PlatformMemberSerializer,
@@ -64,20 +66,25 @@ from apps.platform.serializers import (
     PlatformTeamSerializer,
     PlatformUserDetailSerializer,
     PlatformUserListSerializer,
+    PurgeReceiptSerializer,
     ReasonOptionalSerializer,
     ReasonRequiredSerializer,
 )
 from apps.platform.services import (
     block_user,
+    cancel_user_deletion,
     change_plan,
     end_sessions,
     force_password_reset,
     reactivate_organization,
     resend_verification,
+    schedule_user_deletion,
     suspend_organization,
     transfer_ownership,
     unblock_user,
 )
+from apps.privacy.choices import DeletionStatusChoices
+from apps.privacy.models import DeletionRequest
 from apps.teams.models.team import Team
 
 PLATFORM_TAGS = [_('Platform')]
@@ -530,6 +537,21 @@ class PlatformPlanViewSet(viewsets.GenericViewSet):
             'reset link is emailed.'
         ),
     ),
+    schedule_deletion=action_schema(
+        ReasonRequiredSerializer,
+        PlatformUserDetailSerializer,
+        _('Schedule account deletion'),
+        _(
+            'Start the grace period of the account, as its holder would: sessions '
+            'end and the user is emailed. The reason is required.'
+        ),
+    ),
+    cancel_deletion=action_schema(
+        ReasonRequiredSerializer,
+        PlatformUserDetailSerializer,
+        _('Cancel account deletion'),
+        _('Keep an account scheduled for deletion. The reason is required.'),
+    ),
     impersonate=read_schema(
         _('View as user'),
         _(
@@ -549,6 +571,8 @@ class PlatformUserViewSet(PlatformActionsViewSet):
         'end_sessions',
         'resend_verification',
         'force_password_reset',
+        'schedule_deletion',
+        'cancel_deletion',
     )
     detail_serializer_class = PlatformUserDetailSerializer
 
@@ -599,6 +623,46 @@ class PlatformUserViewSet(PlatformActionsViewSet):
     @action(detail=True, methods=['post'], url_path='force-password-reset')
     def force_password_reset(self, request, *args, **kwargs):
         return self.run_action(force_password_reset, ReasonOptionalSerializer)
+
+    @action(detail=True, methods=['post'], url_path='schedule-deletion')
+    def schedule_deletion(self, request, *args, **kwargs):
+        return self.run_action(schedule_user_deletion, ReasonRequiredSerializer)
+
+    @action(detail=True, methods=['post'], url_path='cancel-deletion')
+    def cancel_deletion(self, request, *args, **kwargs):
+        return self.run_action(cancel_user_deletion, ReasonRequiredSerializer)
+
+
+@extend_schema_view(
+    list=read_schema(
+        _('List deletions'),
+        _(
+            'Scheduled, running and completed deletions, for platform staff. '
+            'Canceled ones are not listed.'
+        ),
+    ),
+    retrieve=read_schema(
+        _('Get purge receipt'),
+        _('Receipt of a completed deletion, for platform staff.'),
+    ),
+)
+class PlatformDeletionViewSet(PlatformReadOnlyViewSet):
+    queryset = DeletionRequest.objects.exclude(
+        status=DeletionStatusChoices.CANCELED
+    ).select_related('user', 'organization', 'requester')
+    serializer_class = PlatformDeletionSerializer
+    filterset_class = PlatformDeletionFilter
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if self.action == 'retrieve':
+            return queryset.filter(status=DeletionStatusChoices.COMPLETED)
+        return queryset
+
+    def get_serializer_class(self):
+        if self.action == 'retrieve':
+            return PurgeReceiptSerializer
+        return super().get_serializer_class()
 
 
 @extend_schema_view(

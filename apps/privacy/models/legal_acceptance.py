@@ -7,6 +7,12 @@ from apps.accounts.choices import PreferredLanguageChoices
 from apps.privacy.choices import LegalDocumentChoices
 
 
+class LegalAcceptanceQuerySet(models.QuerySet):
+    def anonymize_user(self, user) -> int:
+        """The only change of an acceptance: the proof stays without the address."""
+        return self.filter(user=user, ip__isnull=False).update(ip=None)
+
+
 class LegalAcceptance(models.Model):
     user = models.ForeignKey(
         to=settings.AUTH_USER_MODEL,
@@ -42,6 +48,8 @@ class LegalAcceptance(models.Model):
         verbose_name=_('IP Address'),
         help_text=_('Client address of the request'),
     )
+
+    objects = LegalAcceptanceQuerySet.as_manager()
 
     class Meta:
         ordering = ['-accepted_at', '-id']

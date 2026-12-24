@@ -4,6 +4,7 @@ from rest_framework.fields import empty
 
 from apps.accounts.mixins.serializers import ModelSerializerMixin
 from apps.accounts.models.member import Member
+from apps.generics.utils.people import PersonNameSerializerMixin
 from apps.teams.choices import TeamMemberRoleChoices
 from apps.teams.models.team_member import TeamMember
 from apps.teams.serializers.options import (
@@ -13,7 +14,9 @@ from apps.teams.serializers.options import (
 from apps.teams.services import LAST_OWNER_MESSAGE
 
 
-class TeamMemberDetailSerializer(serializers.ModelSerializer):
+class TeamMemberDetailSerializer(
+    PersonNameSerializerMixin, serializers.ModelSerializer
+):
     """Organization member data shown in team member lists."""
 
     full_name = serializers.CharField(source='user.full_name', read_only=True)

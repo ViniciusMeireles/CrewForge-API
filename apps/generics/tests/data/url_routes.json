@@ -2280,6 +2280,34 @@
   },
   {
     "actions": {
+      "post": "transfer_ownership"
+    },
+    "name": "accounts:organizations-transfer-ownership",
+    "path": "api/accounts/^organizations/(?P<pk>[^/.]+)/transfer-ownership/$",
+    "view": "OrganizationViewSet"
+  },
+  {
+    "actions": {
+      "post": "transfer_ownership"
+    },
+    "name": "accounts:organizations-transfer-ownership",
+    "path": "api/accounts/^organizations/(?P<pk>[^/.]+)/transfer-ownership\\.(?P<format>[a-z0-9]+)/?$",
+    "view": "OrganizationViewSet"
+  },
+  {
+    "actions": null,
+    "name": "accounts:ownership_by_owner_new_owner_email_preview",
+    "path": "email-preview/accounts/organization/ownership/by-owner/new-owner/",
+    "view": "view"
+  },
+  {
+    "actions": null,
+    "name": "accounts:ownership_by_owner_previous_owner_email_preview",
+    "path": "email-preview/accounts/organization/ownership/by-owner/previous-owner/",
+    "view": "view"
+  },
+  {
+    "actions": {
       "get": "list"
     },
     "name": "notifications:notifications-list",
@@ -2399,6 +2427,78 @@
   },
   {
     "actions": null,
+    "name": "admin:",
+    "path": "admin/privacy/dataexport/<path:object_id>/",
+    "view": "view"
+  },
+  {
+    "actions": null,
+    "name": "admin:",
+    "path": "admin/privacy/deletionrequest/<path:object_id>/",
+    "view": "view"
+  },
+  {
+    "actions": null,
+    "name": "admin:privacy_dataexport_add",
+    "path": "admin/privacy/dataexport/add/",
+    "view": "add_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:privacy_dataexport_change",
+    "path": "admin/privacy/dataexport/<path:object_id>/change/",
+    "view": "change_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:privacy_dataexport_changelist",
+    "path": "admin/privacy/dataexport/",
+    "view": "changelist_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:privacy_dataexport_delete",
+    "path": "admin/privacy/dataexport/<path:object_id>/delete/",
+    "view": "delete_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:privacy_dataexport_history",
+    "path": "admin/privacy/dataexport/<path:object_id>/history/",
+    "view": "history_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:privacy_deletionrequest_add",
+    "path": "admin/privacy/deletionrequest/add/",
+    "view": "add_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:privacy_deletionrequest_change",
+    "path": "admin/privacy/deletionrequest/<path:object_id>/change/",
+    "view": "change_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:privacy_deletionrequest_changelist",
+    "path": "admin/privacy/deletionrequest/",
+    "view": "changelist_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:privacy_deletionrequest_delete",
+    "path": "admin/privacy/deletionrequest/<path:object_id>/delete/",
+    "view": "delete_view"
+  },
+  {
+    "actions": null,
+    "name": "admin:privacy_deletionrequest_history",
+    "path": "admin/privacy/deletionrequest/<path:object_id>/history/",
+    "view": "history_view"
+  },
+  {
+    "actions": null,
     "name": "admin:privacy_legalannouncement_history",
     "path": "admin/privacy/legalannouncement/<path:object_id>/history/",
     "view": "history_view"
@@ -2414,5 +2514,131 @@
     "name": "admin:privacy_legalannouncement_changelist",
     "path": "admin/privacy/legalannouncement/",
     "view": "changelist_view"
+  },
+  {
+    "actions": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "platform:deletions-detail",
+    "path": "api/platform/^deletions/(?P<pk>[^/.]+)/$",
+    "view": "PlatformDeletionViewSet"
+  },
+  {
+    "actions": {
+      "delete": "destroy",
+      "get": "retrieve",
+      "patch": "partial_update",
+      "put": "update"
+    },
+    "name": "platform:deletions-detail",
+    "path": "api/platform/^deletions/(?P<pk>[^/.]+)\\.(?P<format>[a-z0-9]+)/?$",
+    "view": "PlatformDeletionViewSet"
+  },
+  {
+    "actions": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "platform:deletions-list",
+    "path": "api/platform/^deletions/$",
+    "view": "PlatformDeletionViewSet"
+  },
+  {
+    "actions": {
+      "get": "list",
+      "post": "create"
+    },
+    "name": "platform:deletions-list",
+    "path": "api/platform/^deletions\\.(?P<format>[a-z0-9]+)/?$",
+    "view": "PlatformDeletionViewSet"
+  },
+  {
+    "actions": {
+      "post": "cancel_deletion"
+    },
+    "name": "platform:users-cancel-deletion",
+    "path": "api/platform/^users/(?P<pk>[^/.]+)/cancel-deletion/$",
+    "view": "PlatformUserViewSet"
+  },
+  {
+    "actions": {
+      "post": "cancel_deletion"
+    },
+    "name": "platform:users-cancel-deletion",
+    "path": "api/platform/^users/(?P<pk>[^/.]+)/cancel-deletion\\.(?P<format>[a-z0-9]+)/?$",
+    "view": "PlatformUserViewSet"
+  },
+  {
+    "actions": {
+      "post": "schedule_deletion"
+    },
+    "name": "platform:users-schedule-deletion",
+    "path": "api/platform/^users/(?P<pk>[^/.]+)/schedule-deletion/$",
+    "view": "PlatformUserViewSet"
+  },
+  {
+    "actions": {
+      "post": "schedule_deletion"
+    },
+    "name": "platform:users-schedule-deletion",
+    "path": "api/platform/^users/(?P<pk>[^/.]+)/schedule-deletion\\.(?P<format>[a-z0-9]+)/?$",
+    "view": "PlatformUserViewSet"
+  },
+  {
+    "actions": null,
+    "name": "privacy:account-deletion",
+    "path": "api/accounts/users/me/deletion/",
+    "view": "AccountDeletionView"
+  },
+  {
+    "actions": null,
+    "name": "privacy:account-deletion-cancel",
+    "path": "api/accounts/users/me/deletion/cancel/",
+    "view": "AccountDeletionCancelView"
+  },
+  {
+    "actions": null,
+    "name": "privacy:account_deleted_email_preview",
+    "path": "email-preview/privacy/account/deleted/",
+    "view": "view"
+  },
+  {
+    "actions": null,
+    "name": "privacy:account_deletion_scheduled_email_preview",
+    "path": "email-preview/privacy/account/deletion-scheduled/",
+    "view": "view"
+  },
+  {
+    "actions": null,
+    "name": "privacy:account_kept_email_preview",
+    "path": "email-preview/privacy/account/kept/",
+    "view": "view"
+  },
+  {
+    "actions": null,
+    "name": "privacy:export-file",
+    "path": "api/accounts/exports/<uuid:uuid>/file/",
+    "view": "DataExportFileView"
+  },
+  {
+    "actions": null,
+    "name": "privacy:export_failed_email_preview",
+    "path": "email-preview/privacy/export/failed/",
+    "view": "view"
+  },
+  {
+    "actions": null,
+    "name": "privacy:export_ready_email_preview",
+    "path": "email-preview/privacy/export/ready/",
+    "view": "view"
+  },
+  {
+    "actions": null,
+    "name": "privacy:user-export",
+    "path": "api/accounts/users/me/export/",
+    "view": "UserExportView"
   }
 ]

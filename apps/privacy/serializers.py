@@ -6,13 +6,21 @@ from apps.accounts.choices import PreferredLanguageChoices
 from apps.accounts.utils.language import current_language
 from apps.privacy import registry
 from apps.privacy.choices import (
+    DataExportStatusChoices,
+    DeletionRequesterChoices,
     LegalBlockTypeChoices,
     LegalDocumentChoices,
     LegalVersionKindChoices,
 )
 from apps.privacy.exceptions import DocumentOutdated
-from apps.privacy.models import LegalAcceptance
+from apps.privacy.models import DataExport, DeletionRequest, LegalAcceptance
 from apps.privacy.services import ACCEPTANCE_REQUIRED, is_outdated
+
+PUBLIC_EXPORT_STATUSES = [
+    choice
+    for choice in DataExportStatusChoices.choices
+    if choice[0] != DataExportStatusChoices.EXPIRED
+]
 
 
 def _language(serializer) -> str:
@@ -106,3 +114,42 @@ class SignupAcceptedDocuments(serializers.ListSerializer):
         if {document for document, _ in accepted} != {e.document for e in published}:
             raise serializers.ValidationError([ACCEPTANCE_REQUIRED])
         return accepted
+
+
+class DataExportSerializer(serializers.ModelSerializer):
+    id = serializers.UUIDField(source='uuid', read_only=True)
+    status = serializers.ChoiceField(PUBLIC_EXPORT_STATUSES, read_only=True)
+
+    class Meta:
+        model = DataExport
+        fields = ['id', 'status', 'requested_at', 'finished_at', 'expires_at', 'size']
+        read_only_fields = fields
+
+
+class DataExportStateSerializer(serializers.Serializer):
+    export = DataExportSerializer(read_only=True, allow_null=True)
+    next_request_at = serializers.DateTimeField(read_only=True, allow_null=True)
+
+
+class ScheduledDeletionSerializer(serializers.ModelSerializer):
+    requested_by = serializers.ChoiceField(
+        DeletionRequesterChoices.choices, read_only=True
+    )
+
+    class Meta:
+        model = DeletionRequest
+        fields = ['requested_at', 'scheduled_for', 'requested_by']
+        read_only_fields = fields
+
+
+class BlockingOrganizationSerializer(serializers.Serializer):
+    id = serializers.IntegerField(read_only=True)
+    name = serializers.CharField(read_only=True)
+    is_suspended = serializers.BooleanField(read_only=True)
+
+
+class AccountDeletionStateSerializer(serializers.Serializer):
+    scheduled = ScheduledDeletionSerializer(read_only=True, allow_null=True)
+    effective_at = serializers.DateTimeField(read_only=True)
+    organizations = BlockingOrganizationSerializer(many=True, read_only=True)
+    has_platform_role = serializers.BooleanField(read_only=True)

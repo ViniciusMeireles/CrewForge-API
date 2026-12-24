@@ -31,6 +31,11 @@ from apps.teams.factories.teams import TeamFactory
 
 OUTSIDE_THE_ORGANIZATION = {
     'APIRootView',
+    'AccountDeletionCancelView',
+    'AccountDeletionView',
+    'DataExportFileView',
+    'PlatformDeletionViewSet',
+    'UserExportView',
     'ApiDocsView',
     'AsaasWebhookView',
     'EmailVerificationConfirmView',
@@ -252,7 +257,7 @@ class EnforcementTestCase(BillingTestCase):
         self.assertIn('organization_id', self.client.session)
         data = self.client.get(self.session_url).data
         allowed = {key for key, value in data['member']['access'].items() if value}
-        self.assertEqual(allowed, {'billing', 'billing_manage'})
+        self.assertEqual(allowed, {'billing', 'billing_manage', 'ownership'})
         self.assertEqual(data['subscription']['status'], 'suspended')
         self.assertEqual(
             data['subscription']['delinquency']['payment_url'],

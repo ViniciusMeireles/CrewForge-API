@@ -3,6 +3,7 @@ from rest_framework import serializers
 from apps.accounts.choices import MemberRoleChoices
 from apps.accounts.models.invitation import Invitation
 from apps.accounts.models.member import Member
+from apps.generics.utils.people import PersonNameSerializerMixin
 from apps.teams.models.team_member import TeamMember
 
 
@@ -20,7 +21,7 @@ class RoleCountSerializer(serializers.Serializer):
     count = serializers.IntegerField()
 
 
-class RecentMemberSerializer(serializers.ModelSerializer):
+class RecentMemberSerializer(PersonNameSerializerMixin, serializers.ModelSerializer):
     full_name = serializers.CharField(source='user.full_name')
     email = serializers.EmailField(source='user.email')
     role_label = serializers.CharField(read_only=True, source='get_role_display')

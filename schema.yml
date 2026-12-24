@@ -8,6 +8,34 @@ info:
     structures, team management, and\n        permission systems with enterprise-grade
     security and scalability.\n    "
 paths:
+  /api/accounts/exports/{uuid}/file/:
+    get:
+      operationId: accounts_exports_file_retrieve
+      description: 'The ZIP of a ready export, only for the user who requested it:
+        the file, or a redirect to a short-lived signed URL on object storage.'
+      summary: Download data export
+      parameters:
+      - in: path
+        name: uuid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Privacy
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '302':
+          description: Signed URL of the file.
   /api/accounts/invitations/:
     get:
       operationId: accounts_invitations_list
@@ -2171,6 +2199,40 @@ paths:
                     detail: User not authenticated.
                   summary: User not authenticated
           description: User not authenticated.
+  /api/accounts/organizations/{id}/transfer-ownership/:
+    post:
+      operationId: accounts_organizations_transfer_ownership_create
+      description: Make another active member the owner of the organization of the
+        session; you become an admin. Only the owner can do it, and it asks for the
+        current password. Both are emailed.
+      summary: Transfer ownership
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Organization.
+        required: true
+      tags:
+      - Organizations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferOwnershipRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TransferOwnershipRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TransferOwnershipRequest'
+        required: true
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '204':
+          description: Ownership transferred.
   /api/accounts/organizations/filter-options/:
     get:
       operationId: accounts_organizations_filter_options_retrieve
@@ -2717,6 +2779,115 @@ paths:
       responses:
         '200':
           description: Password changed successfully.
+  /api/accounts/users/me/deletion/:
+    get:
+      operationId: accounts_users_me_deletion_retrieve
+      description: Whether the deletion is scheduled, when a request made now would
+        take effect and what has to be resolved first.
+      summary: Get my account deletion
+      tags:
+      - Privacy
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDeletionState'
+          description: ''
+    post:
+      operationId: accounts_users_me_deletion_create
+      description: Schedule the deletion of the account and end every session. It
+        asks for the current password. Until the date the user can sign in to cancel
+        it. Owners of active organizations are refused with 409.
+      summary: Delete my account
+      tags:
+      - Privacy
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CurrentPasswordRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CurrentPasswordRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CurrentPasswordRequest'
+        required: true
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduledDeletion'
+          description: ''
+  /api/accounts/users/me/deletion/cancel/:
+    post:
+      operationId: accounts_users_me_deletion_cancel_create
+      description: 'Cancel the scheduled deletion: the account works as before. Refused
+        with 409 when nothing is scheduled or the deletion already started.'
+      summary: Keep my account
+      tags:
+      - Privacy
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '204':
+          description: Deletion canceled.
+  /api/accounts/users/me/export/:
+    get:
+      operationId: accounts_users_me_export_retrieve
+      description: The latest export of the user, null when there is none or it expired,
+        and when the next one can be requested.
+      summary: Get my data export
+      tags:
+      - Privacy
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataExportState'
+          description: ''
+    post:
+      operationId: accounts_users_me_export_create
+      description: Prepare a ZIP with the data and files of the user in the background.
+        It asks for the current password; one export every 24 hours.
+      summary: Request my data export
+      tags:
+      - Privacy
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CurrentPasswordRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CurrentPasswordRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CurrentPasswordRequest'
+        required: true
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataExportState'
+          description: ''
   /api/accounts/users/me/legal-acceptances/:
     get:
       operationId: accounts_users_me_legal_acceptances_list
@@ -2887,6 +3058,10 @@ paths:
           - team_member.removed
           - team_member.updated
           - user.blocked
+          - user.deletion.canceled
+          - user.deletion.requested
+          - user.export.downloaded
+          - user.export.requested
           - user.impersonation_ended
           - user.impersonation_expired
           - user.impersonation_started
@@ -2945,6 +3120,10 @@ paths:
           * `auth.email_verification.failed` - Failed email verification attempt
           * `user.profile.updated` - Profile updated
           * `user.legal.accepted` - Terms accepted
+          * `user.export.requested` - Data export requested
+          * `user.export.downloaded` - Data export downloaded
+          * `user.deletion.requested` - Account deletion requested
+          * `user.deletion.canceled` - Account deletion canceled
           * `user.notification_preferences_updated` - Notification preferences updated
           * `user.platform_role_changed` - Platform role changed
           * `user.blocked` - Account blocked
@@ -3847,6 +4026,10 @@ paths:
           - team_member.removed
           - team_member.updated
           - user.blocked
+          - user.deletion.canceled
+          - user.deletion.requested
+          - user.export.downloaded
+          - user.export.requested
           - user.impersonation_ended
           - user.impersonation_expired
           - user.impersonation_started
@@ -3905,6 +4088,10 @@ paths:
           * `auth.email_verification.failed` - Failed email verification attempt
           * `user.profile.updated` - Profile updated
           * `user.legal.accepted` - Terms accepted
+          * `user.export.requested` - Data export requested
+          * `user.export.downloaded` - Data export downloaded
+          * `user.deletion.requested` - Account deletion requested
+          * `user.deletion.canceled` - Account deletion canceled
           * `user.notification_preferences_updated` - Notification preferences updated
           * `user.platform_role_changed` - Platform role changed
           * `user.blocked` - Account blocked
@@ -4098,6 +4285,109 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OptionsListPlatformAuditEvent'
+          description: ''
+  /api/platform/deletions/:
+    get:
+      operationId: platform_deletions_list
+      description: Scheduled, running and completed deletions, for platform staff.
+        Canceled ones are not listed.
+      summary: List deletions
+      parameters:
+      - in: query
+        name: kind
+        schema:
+          type: string
+          enum:
+          - organization
+          - user
+        description: |-
+          What is deleted
+
+          * `user` - User
+          * `organization` - Organization
+      - in: query
+        name: ordering
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - -completed_at
+            - -requested_at
+            - -scheduled_for
+            - completed_at
+            - requested_at
+            - scheduled_for
+        description: |-
+          Ordering
+
+          * `requested_at` - Requested at
+          * `-requested_at` - Requested at (descending)
+          * `scheduled_for` - Scheduled for
+          * `-scheduled_for` - Scheduled for (descending)
+          * `completed_at` - Completed at
+          * `-completed_at` - Completed at (descending)
+        explode: false
+        style: form
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - completed
+          - scheduled
+        description: |-
+          Status
+
+          * `scheduled` - Scheduled
+          * `completed` - Completed
+      tags:
+      - Platform
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPlatformDeletionList'
+          description: ''
+  /api/platform/deletions/{id}/:
+    get:
+      operationId: platform_deletions_retrieve
+      description: Receipt of a completed deletion, for platform staff.
+      summary: Get purge receipt
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Deletion Request.
+        required: true
+      tags:
+      - Platform
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurgeReceipt'
           description: ''
   /api/platform/impersonation/exit/:
     post:
@@ -5297,6 +5587,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlatformUserDetail'
           description: ''
+  /api/platform/users/{id}/cancel-deletion/:
+    post:
+      operationId: platform_users_cancel_deletion_create
+      description: Keep an account scheduled for deletion. The reason is required.
+        Platform admins only; a reason is recorded.
+      summary: Cancel account deletion
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this user.
+        required: true
+      tags:
+      - Platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequiredRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReasonRequiredRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReasonRequiredRequest'
+        required: true
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformUserDetail'
+          description: ''
   /api/platform/users/{id}/end-sessions/:
     post:
       operationId: platform_users_end_sessions_create
@@ -5433,6 +5760,44 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/ReasonOptionalRequest'
+      security:
+      - jwtAuth: []
+        jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformUserDetail'
+          description: ''
+  /api/platform/users/{id}/schedule-deletion/:
+    post:
+      operationId: platform_users_schedule_deletion_create
+      description: 'Start the grace period of the account, as its holder would: sessions
+        end and the user is emailed. The reason is required. Platform admins only;
+        a reason is recorded.'
+      summary: Schedule account deletion
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this user.
+        required: true
+      tags:
+      - Platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequiredRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReasonRequiredRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReasonRequiredRequest'
+        required: true
       security:
       - jwtAuth: []
         jwtCookieAuth: []
@@ -6158,6 +6523,31 @@ components:
       required:
       - document
       - version
+    AccountDeletionState:
+      type: object
+      properties:
+        scheduled:
+          allOf:
+          - $ref: '#/components/schemas/ScheduledDeletion'
+          readOnly: true
+          nullable: true
+        effective_at:
+          type: string
+          format: date-time
+          readOnly: true
+        organizations:
+          type: array
+          items:
+            $ref: '#/components/schemas/BlockingOrganization'
+          readOnly: true
+        has_platform_role:
+          type: boolean
+          readOnly: true
+      required:
+      - effective_at
+      - has_platform_role
+      - organizations
+      - scheduled
     ActionEnum:
       enum:
       - organization.created
@@ -6204,6 +6594,10 @@ components:
       - auth.email_verification.failed
       - user.profile.updated
       - user.legal.accepted
+      - user.export.requested
+      - user.export.downloaded
+      - user.deletion.requested
+      - user.deletion.canceled
       - user.notification_preferences_updated
       - user.platform_role_changed
       - user.blocked
@@ -6282,6 +6676,10 @@ components:
         * `auth.email_verification.failed` - Failed email verification attempt
         * `user.profile.updated` - Profile updated
         * `user.legal.accepted` - Terms accepted
+        * `user.export.requested` - Data export requested
+        * `user.export.downloaded` - Data export downloaded
+        * `user.deletion.requested` - Account deletion requested
+        * `user.deletion.canceled` - Account deletion canceled
         * `user.notification_preferences_updated` - Notification preferences updated
         * `user.platform_role_changed` - Platform role changed
         * `user.blocked` - Account blocked
@@ -6401,6 +6799,10 @@ components:
             * `auth.email_verification.failed` - Failed email verification attempt
             * `user.profile.updated` - Profile updated
             * `user.legal.accepted` - Terms accepted
+            * `user.export.requested` - Data export requested
+            * `user.export.downloaded` - Data export downloaded
+            * `user.deletion.requested` - Account deletion requested
+            * `user.deletion.canceled` - Account deletion canceled
             * `user.notification_preferences_updated` - Notification preferences updated
             * `user.platform_role_changed` - Platform role changed
             * `user.blocked` - Account blocked
@@ -6652,6 +7054,22 @@ components:
       - state
       - street
       - tax_id
+    BlockingOrganization:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        is_suspended:
+          type: boolean
+          readOnly: true
+      required:
+      - id
+      - is_suspended
+      - name
     ByKeyNotFound:
       type: object
       properties:
@@ -6667,6 +7085,7 @@ components:
           nullable: true
     ChangePasswordRequest:
       type: object
+      description: Ask for the password of the request User again.
       properties:
         current_password:
           type: string
@@ -6817,6 +7236,16 @@ components:
       - BRL
       type: string
       description: '* `BRL` - Brazilian real'
+    CurrentPasswordRequest:
+      type: object
+      description: Ask for the password of the request User again.
+      properties:
+        current_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - current_password
     CycleEnum:
       enum:
       - monthly
@@ -6825,6 +7254,90 @@ components:
       description: |-
         * `monthly` - Monthly
         * `annual` - Annual
+    DataExport:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DataExportStatusEnum'
+          readOnly: true
+        requested_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When the export was requested
+        finished_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: When the export became ready or failed
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: Until when the file can be downloaded
+        size:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Size of the file, in bytes
+      required:
+      - expires_at
+      - finished_at
+      - id
+      - requested_at
+      - size
+      - status
+    DataExportState:
+      type: object
+      properties:
+        export:
+          allOf:
+          - $ref: '#/components/schemas/DataExport'
+          readOnly: true
+          nullable: true
+        next_request_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - export
+      - next_request_at
+    DataExportStatusEnum:
+      enum:
+      - in_progress
+      - ready
+      - failed
+      type: string
+      description: |-
+        * `in_progress` - In progress
+        * `ready` - Ready
+        * `failed` - Failed
+    DataSubjectEnum:
+      enum:
+      - user
+      - organization
+      type: string
+      description: |-
+        * `user` - User
+        * `organization` - Organization
+    DeletionStatusEnum:
+      enum:
+      - scheduled
+      - processing
+      - completed
+      type: string
+      description: |-
+        * `scheduled` - Scheduled
+        * `processing` - Processing
+        * `completed` - Completed
     Delinquency:
       type: object
       properties:
@@ -7739,6 +8252,9 @@ components:
         billing_manage:
           type: boolean
           readOnly: true
+        ownership:
+          type: boolean
+          readOnly: true
       required:
       - audit
       - billing
@@ -7746,6 +8262,7 @@ components:
       - invitations
       - members
       - organization_settings
+      - ownership
       - teams
     MemberModel:
       type: object
@@ -9423,6 +9940,31 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PlatformAuditEvent'
+    PaginatedPlatformDeletionList:
+      type: object
+      required:
+      - count
+      - next
+      - previous
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatformDeletion'
     PaginatedPlatformInvitationList:
       type: object
       required:
@@ -9995,6 +10537,10 @@ components:
             * `auth.email_verification.failed` - Failed email verification attempt
             * `user.profile.updated` - Profile updated
             * `user.legal.accepted` - Terms accepted
+            * `user.export.requested` - Data export requested
+            * `user.export.downloaded` - Data export downloaded
+            * `user.deletion.requested` - Account deletion requested
+            * `user.deletion.canceled` - Account deletion canceled
             * `user.notification_preferences_updated` - Notification preferences updated
             * `user.platform_role_changed` - Platform role changed
             * `user.blocked` - Account blocked
@@ -10147,6 +10693,70 @@ components:
       - blocked_at
       - blocked_by
       - reason
+    PlatformDeletion:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/DataSubjectEnum'
+          readOnly: true
+        subject_id:
+          type: integer
+          readOnly: true
+          description: Internal id of what is deleted; it survives the deletion
+        subject_label:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DeletionStatusEnum'
+          readOnly: true
+        requested_by:
+          allOf:
+          - $ref: '#/components/schemas/RequestedByEnum'
+          readOnly: true
+        requested_by_label:
+          type: string
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+          description: Reason given by the platform staff
+        requested_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When the deletion was requested
+        scheduled_for:
+          type: string
+          format: date-time
+          readOnly: true
+          description: End of the grace period
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: When the last data was removed
+        retained_invoices_count:
+          type: integer
+          readOnly: true
+      required:
+      - completed_at
+      - id
+      - kind
+      - reason
+      - requested_at
+      - requested_by
+      - requested_by_label
+      - retained_invoices_count
+      - scheduled_for
+      - status
+      - subject_id
+      - subject_label
     PlatformEntitlements:
       type: object
       properties:
@@ -10821,6 +11431,36 @@ components:
         * `none` - None
         * `support` - Support
         * `admin` - Admin
+    PlatformScheduledDeletion:
+      type: object
+      properties:
+        scheduled_for:
+          type: string
+          format: date-time
+          readOnly: true
+          description: End of the grace period
+        requested_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When the deletion was requested
+        requested_by:
+          allOf:
+          - $ref: '#/components/schemas/RequestedByEnum'
+          readOnly: true
+        requested_by_label:
+          type: string
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+          description: Reason given by the platform staff
+      required:
+      - reason
+      - requested_at
+      - requested_by
+      - requested_by_label
+      - scheduled_for
     PlatformSubscriptionDetail:
       type: object
       properties:
@@ -11026,15 +11666,25 @@ components:
         can_block:
           type: boolean
           readOnly: true
+        deletion:
+          allOf:
+          - $ref: '#/components/schemas/PlatformScheduledDeletion'
+          nullable: true
+          readOnly: true
+        is_anonymized:
+          type: boolean
+          readOnly: true
       required:
       - blocking
       - can_block
       - can_impersonate
       - date_joined
+      - deletion
       - email
       - email_verified
       - full_name
       - id
+      - is_anonymized
       - is_blocked
       - is_deleted
       - last_login
@@ -11127,6 +11777,102 @@ components:
       description: |-
         * `en` - English
         * `pt-br` - Português (Brasil)
+    PurgeReceipt:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/DataSubjectEnum'
+          readOnly: true
+        subject_id:
+          type: integer
+          readOnly: true
+          description: Internal id of what is deleted; it survives the deletion
+        subject_label:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DeletionStatusEnum'
+          readOnly: true
+        requested_by:
+          allOf:
+          - $ref: '#/components/schemas/RequestedByEnum'
+          readOnly: true
+        requested_by_label:
+          type: string
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+          description: Reason given by the platform staff
+        requested_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When the deletion was requested
+        scheduled_for:
+          type: string
+          format: date-time
+          readOnly: true
+          description: End of the grace period
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: When the last data was removed
+        retained_invoices_count:
+          type: integer
+          readOnly: true
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+          readOnly: true
+        retained_until:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: End of the legal retention of the invoices
+        retention_ended_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: When the retained invoices were deleted
+        fiscal_profile:
+          allOf:
+          - $ref: '#/components/schemas/ReceiptFiscalProfile'
+          nullable: true
+          readOnly: true
+        invoices:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceiptInvoice'
+          readOnly: true
+      required:
+      - completed_at
+      - counts
+      - fiscal_profile
+      - id
+      - invoices
+      - kind
+      - reason
+      - requested_at
+      - requested_by
+      - requested_by_label
+      - retained_invoices_count
+      - retained_until
+      - retention_ended_at
+      - scheduled_for
+      - status
+      - subject_id
+      - subject_label
     ReasonOptionalRequest:
       type: object
       properties:
@@ -11143,6 +11889,55 @@ components:
           maxLength: 500
       required:
       - reason
+    ReceiptFiscalProfile:
+      type: object
+      properties:
+        legal_name:
+          type: string
+        tax_id:
+          type: string
+        address:
+          type: string
+      required:
+      - address
+      - legal_name
+      - tax_id
+    ReceiptInvoice:
+      type: object
+      properties:
+        id:
+          type: integer
+        issued_at:
+          type: string
+          format: date-time
+        paid_at:
+          type: string
+          format: date-time
+          nullable: true
+        description:
+          type: string
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        status:
+          type: string
+        nfse_status:
+          type: string
+        nfse_number:
+          type: string
+        nfse_url:
+          type: string
+      required:
+      - amount
+      - description
+      - id
+      - issued_at
+      - nfse_number
+      - nfse_status
+      - nfse_url
+      - paid_at
+      - status
     ReceivedDetailNotFound:
       type: object
       properties:
@@ -11204,6 +11999,16 @@ components:
       - nickname
       - role
       - role_label
+    RequestedByEnum:
+      enum:
+      - holder
+      - platform
+      - system
+      type: string
+      description: |-
+        * `holder` - Holder
+        * `platform` - Platform
+        * `system` - System
     RoleCount:
       type: object
       properties:
@@ -11248,6 +12053,27 @@ components:
       - cycle
       - effective_at
       - plan
+    ScheduledDeletion:
+      type: object
+      properties:
+        requested_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When the deletion was requested
+        scheduled_for:
+          type: string
+          format: date-time
+          readOnly: true
+          description: End of the grace period
+        requested_by:
+          allOf:
+          - $ref: '#/components/schemas/RequestedByEnum'
+          readOnly: true
+      required:
+      - requested_at
+      - requested_by
+      - scheduled_for
     SendInviteEmailBadRequest:
       type: object
       properties:
@@ -11310,6 +12136,10 @@ components:
           items:
             $ref: '#/components/schemas/LegalDocumentSummary'
           readOnly: true
+        account_deletion:
+          allOf:
+          - $ref: '#/components/schemas/ScheduledDeletion'
+          nullable: true
       required:
       - organizations
       - pending_documents
@@ -12460,6 +13290,20 @@ components:
           minLength: 1
       required:
       - token
+    TransferOwnershipRequest:
+      type: object
+      description: Ask for the password of the request User again.
+      properties:
+        current_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+        member:
+          type: integer
+          minimum: 1
+      required:
+      - current_password
+      - member
     Usage:
       type: object
       properties:

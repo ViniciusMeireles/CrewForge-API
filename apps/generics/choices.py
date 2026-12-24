@@ -17,6 +17,10 @@ class ErrorCode(models.TextChoices):
         'LEGAL_ACCEPTANCE_REQUIRED',
         _('Legal acceptance required'),
     )
+    ACCOUNT_DELETION_SCHEDULED = (
+        'ACCOUNT_DELETION_SCHEDULED',
+        _('Account deletion scheduled'),
+    )
     ORGANIZATION_SUSPENDED = 'ORGANIZATION_SUSPENDED', _('Organization suspended')
     BILLING_RESTRICTED = 'BILLING_RESTRICTED', _('Organization is read-only')
     BILLING_SUSPENDED = 'BILLING_SUSPENDED', _('Organization unavailable')
