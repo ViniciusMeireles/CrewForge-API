@@ -11,7 +11,7 @@ from apps.privacy.models import LegalAcceptance
 from apps.privacy.services import accept_documents, pending_documents
 from apps.privacy.tests.helpers import LegalDocumentsMixin
 
-BOTH = [('terms', 1), ('privacy', 1)]
+BOTH = (('terms', 1), ('privacy', 1))
 
 
 class PendingDocumentsTestCase(LegalDocumentsMixin, TestCase):

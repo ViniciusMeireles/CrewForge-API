@@ -4,6 +4,7 @@ from rest_framework import status as http_status
 from rest_framework.test import APITestCase
 
 from apps.accounts.factories.invitations import InvitationFactory
+from apps.accounts.factories.users import DEFAULT_PASSWORD
 from apps.audit.models.audit_event import AuditEvent
 from apps.privacy.models import LegalAcceptance
 from apps.privacy.tests.helpers import LegalDocumentsMixin, accepted
@@ -14,7 +15,7 @@ USER = {
     'username': 'new-person',
     'first_name': 'New',
     'last_name': 'Person',
-    'password': 'passWord*123',
+    'password': DEFAULT_PASSWORD,
 }
 
 
