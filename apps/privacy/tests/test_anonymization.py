@@ -4,7 +4,8 @@ from django.apps import apps
 from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.contenttypes.models import ContentType
 from django.core import mail
-from django.db import connection
+from django.db.models import Q, QuerySet, TextField
+from django.db.models.functions import Cast
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone, translation
@@ -48,21 +49,18 @@ MARKERS = ('quintanilha', 'zoraide', 'zq-nick', 'zq-old', 'zq-reason', '203.0.11
 def columns_with(markers) -> dict[str, list[str]]:
     """Every column of the database that still holds one of ``markers``."""
     found = {}
-    with connection.cursor() as cursor:
-        tables = {
-            model._meta.db_table: model
-            for model in apps.get_models(include_auto_created=True)
-            if model._meta.managed and not model._meta.proxy
-        }
-        for table, model in tables.items():
-            for field in model._meta.concrete_fields:
-                cursor.execute(
-                    f'SELECT "{field.column}"::text FROM "{table}" '
-                    f'WHERE "{field.column}"::text ILIKE ANY(%s)',
-                    [[f'%{marker}%' for marker in markers]],
-                )
-                if rows := [row[0] for row in cursor.fetchall()]:
-                    found[f'{table}.{field.column}'] = rows
+    matches = Q()
+    for marker in markers:
+        matches |= Q(column_text__icontains=marker)
+    for model in apps.get_models(include_auto_created=True):
+        if not model._meta.managed or model._meta.proxy:
+            continue
+        for field in model._meta.concrete_fields:
+            rows = QuerySet(model).annotate(column_text=Cast(field.name, TextField()))
+            if values := list(
+                rows.filter(matches).values_list('column_text', flat=True)
+            ):
+                found[f'{model._meta.db_table}.{field.column}'] = values
     return found
 
 
