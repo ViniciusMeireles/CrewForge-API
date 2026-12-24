@@ -22,6 +22,7 @@
 - [Platform Panel](#18-platform-panel)
 - [Billing and Plans](#19-billing-and-plans)
 - [Troubleshooting](#20-troubleshooting)
+- [Notifications](#21-notifications)
 
 ---
 
@@ -1534,3 +1535,47 @@ This is the most common issue. A 404 (not 403) on org-scoped resources usually m
 - If the refresh succeeds, store the new tokens and retry the original request.
 - If the refresh fails, redirect the user to the login page.
 - Implement this as an `HttpInterceptor` to handle it transparently across all requests.
+
+---
+
+## 21. Notifications
+
+In-app notifications are user-level ([ADR-016](../../docs/adr/016-in-app-notifications.md)). Every endpoint needs only
+the JWT; the session Organization narrows what is visible. A User sees their **account notifications**
+(`organization: null`) plus the notifications of the session Organization while they are an active Member there.
+Without Organization context, only account notifications are listed and counted. The endpoints stay available while
+the Organization is billing restricted or suspended.
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/notifications/?unread=true&page=1&page_size=10` | GET | Paginated list, newest first (`unread=true` only unread, `false` only read) |
+| `/api/notifications/unread-count/` | GET | `{"count": 3}` |
+| `/api/notifications/{id}/read/` | POST | Mark one as read (204, idempotent); not visible or another User's → 404 |
+| `/api/notifications/read-all/` | POST | Mark every visible one as read: `{"updated": 2}` |
+| `/api/accounts/users/me/notification-preferences/` | GET | Email preference rows: `type`, `category`, `label`, `mandatory`, `email` |
+| `/api/accounts/users/me/notification-preferences/` | PUT | `{"preferences": [{"type": "billing.payment_confirmed", "email": false}]}` (any subset); returns every row |
+
+```json
+{
+  "id": 42,
+  "type": "billing.invoice_overdue",
+  "category": "billing",
+  "title": "Payment overdue for Acme Inc",
+  "text": "Pay by Dec 24, 2026 to avoid restrictions.",
+  "link": "/management/billing",
+  "organization": {"id": 7, "name": "Acme Inc"},
+  "is_read": false,
+  "read_at": null,
+  "created_at": "2026-12-23T10:00:00Z"
+}
+```
+
+- **Texts** (`title`, `text`, preference `label`) are rendered by the API in the request language (`Accept-Language`);
+  the client never builds them. `text` may be empty. `link` is an app route or `null`.
+- **Polling:** read `unread-count/` every 60 seconds while the tab is visible, pause while it is hidden, and refresh
+  right after a mark action. Load the list on demand (bell open: `page_size=10`; page: `page_size=20`).
+- **Preferences:** mandatory types (`mandatory: true`) always email and are refused in the PUT, as are unknown or
+  repeated types (400 `validation_error` on `preferences`). Changes are recorded in Account Activity
+  (`user.notification_preferences_updated`).
+- **Impersonation:** reads show the target User's data; `POST`/`PUT` are refused with 403 `READ_ONLY_IMPERSONATION`.
+- Notifications are deleted 90 days after creation.

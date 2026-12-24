@@ -41,6 +41,7 @@ local_urlpatterns = [
     path('', include('apps.audit.urls')),
     path('', include('apps.platform.urls')),
     path('', include('apps.billing.urls')),
+    path('', include('apps.notifications.urls')),
 ]
 
 urlpatterns = (

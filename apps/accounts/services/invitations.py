@@ -20,6 +20,7 @@ from apps.audit.choices import AuditActionChoices
 from apps.audit.services import record_audit_event
 from apps.billing.entitlements import MAX_MEMBERS
 from apps.billing.services import ensure_within_limit
+from apps.notifications.services import notify_invitation_answered
 
 type InvitationCheck = Callable[[Invitation], None]
 
@@ -170,6 +171,7 @@ def accept_invitation(
         )
         invitation.accept(member=member, check=False)
         _record_acceptance(invitation, member, readmitted, request)
+        notify_invitation_answered(invitation, user, accepted=True)
     return AcceptedInvitation(invitation, member, readmitted)
 
 
@@ -193,4 +195,5 @@ def decline_invitation(
             organization_id=invitation.organization_id,
             target=invitation,
         )
+        notify_invitation_answered(invitation, user, accepted=False)
     return invitation

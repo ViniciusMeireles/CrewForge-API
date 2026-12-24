@@ -51,6 +51,7 @@ CATALOG = {
     'auth.email.verified',
     'auth.email_verification.failed',
     'user.profile.updated',
+    'user.notification_preferences_updated',
     'user.platform_role_changed',
     'user.blocked',
     'user.unblocked',

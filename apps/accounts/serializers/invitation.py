@@ -150,9 +150,15 @@ class InvitationSerializer(
             organization=validated_data.get('organization'),
             email=validated_data.get('email'),
         )
+        request = self.context.get('request')
+        if request is not None and request.user.is_authenticated:
+            validated_data['created_by'] = request.user
         instance: Invitation = super().create(validated_data)
         if send_email:
             send_invitation_on_commit(instance)
+        from apps.notifications.services import notify_invitation_received
+
+        notify_invitation_received(instance)
         return instance
 
 

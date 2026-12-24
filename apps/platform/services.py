@@ -62,7 +62,10 @@ def _record_account_event(request, action, user, reason, changes=()):
 def _queue_organization_notice(email_class_name: str, user, **kwargs) -> None:
     """Email ``user`` after the commit; the action never waits for or fails on it."""
     from apps.accounts.tasks import send_organization_notice_email
+    from apps.notifications.services import notify_organization_notice
 
+    if user is not None:
+        notify_organization_notice(email_class_name, user, kwargs)
     if user is None or not user.email:
         return
     email = user.email

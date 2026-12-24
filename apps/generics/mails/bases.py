@@ -98,6 +98,7 @@ class EmailBase:
     footer_text: str | None = None
     system_company_address: str | None = None
     unsubscribe_url: str | None = None
+    preferences_footer: bool = False
 
     file_path: str | None = None
     file_name: str | None = None
@@ -172,6 +173,12 @@ class EmailBase:
     def get_unsubscribe_url(self) -> str:
         return self.unsubscribe_url or ''
 
+    def get_preferences_url(self) -> str:
+        if not self.preferences_footer:
+            return ''
+        base = (settings.FRONTEND_URL or '').rstrip('/')
+        return f'{base}/profile#notification-preferences'
+
     def get_file_path(self) -> str | None:
         return self.file_path
 
@@ -211,6 +218,7 @@ class EmailBase:
             'footer_text': cls.get_footer_text,
             'system_company_address': cls.get_system_company_address,
             'unsubscribe_url': cls.get_unsubscribe_url,
+            'preferences_url': cls.get_preferences_url,
             'file_path': cls.get_file_path,
             'file_name': cls.get_file_name,
             'file_mimetype': cls.get_file_mimetype,

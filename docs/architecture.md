@@ -224,6 +224,8 @@ MyViewSet
 - Put read-only cross-app aggregates (Organization overview) in `apps/dashboard/`.
 - Put the audit trail (`AuditEvent`, recording service, read API) in `apps/audit/`.
 - Put the platform panel (staff-only, Organization-less read API and account actions) in `apps/platform/`.
+- Put in-app notifications (`Notification`, `NotificationPreference`, the type catalog in `catalog.py`, `notify()` and
+  the user-level read API) in `apps/notifications/` ([ADR-016](../../docs/adr/016-in-app-notifications.md)).
 - Put reusable cross-app code in `apps/generics/`.
 - Avoid duplicating shared helpers in feature apps when a generic helper belongs
   in `apps/generics/`.
@@ -249,6 +251,11 @@ MyViewSet
   string references. Its **read layer** (`views`, `permissions`, `serializers`,
   `filters`) may import from `apps/accounts/`; `apps/accounts/` only imports
   `AuditEventSerializer` from it (account activity) and never `apps.audit.views`.
+- `apps/notifications/` imports `apps/accounts/` models and utils, the `apps/audit/` recording layer and
+  `apps/generics/`. `apps/accounts/`, `apps/billing/` and `apps/platform/` create notifications only through
+  `apps.notifications.services` (and read `apps.notifications.catalog`, which imports nothing of theirs), never its
+  views or serializers; `apps/billing/` and `apps/platform/` import the services inside the function that queues the
+  email.
 - When `apps/teams/` must react to an `apps/accounts/` change (e.g. ending team
   memberships of a removed member), it does so with a signal receiver in
   `apps/teams/signals.py` (connected in `TeamsConfig.ready()`), never by
