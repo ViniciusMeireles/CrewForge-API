@@ -82,6 +82,7 @@ class AuditActionChoices(models.TextChoices):
         _('Failed email verification attempt'),
     )
     USER_PROFILE_UPDATED = 'user.profile.updated', _('Profile updated')
+    USER_LEGAL_ACCEPTED = 'user.legal.accepted', _('Terms accepted')
     USER_NOTIFICATION_PREFERENCES_UPDATED = (
         'user.notification_preferences_updated',
         _('Notification preferences updated'),

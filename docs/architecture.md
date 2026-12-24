@@ -256,6 +256,9 @@ MyViewSet
   `apps.notifications.services` (and read `apps.notifications.catalog`, which imports nothing of theirs), never its
   views or serializers; `apps/billing/` and `apps/platform/` import the services inside the function that queues the
   email.
+- `apps/privacy/` imports `apps/accounts/` models, choices and utils, the `apps/audit/` recording layer,
+  `apps/notifications/` services and `apps/generics/`. `apps/accounts/` uses its `services` and `serializers` (sign-ups and
+  session) and `apps/platform/authentication.py` its `account_states`; its `views` are imported by nobody.
 - When `apps/teams/` must react to an `apps/accounts/` change (e.g. ending team
   memberships of a removed member), it does so with a signal receiver in
   `apps/teams/signals.py` (connected in `TeamsConfig.ready()`), never by

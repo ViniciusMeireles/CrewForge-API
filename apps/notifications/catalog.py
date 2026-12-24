@@ -206,6 +206,26 @@ _TYPES = (
         link='/select-organization',
         mandatory=True,
     ),
+    NotificationType(
+        key='legal.terms_updated',
+        category=Category.ACCOUNT,
+        kind=Kind.ACCOUNT,
+        label=_('Document updated'),
+        title=_('We updated the Terms of Use'),
+        text=_("You don't need to do anything."),
+        link='/legal/terms',
+        mandatory=None,
+    ),
+    NotificationType(
+        key='legal.privacy_updated',
+        category=Category.ACCOUNT,
+        kind=Kind.ACCOUNT,
+        label=_('Document updated'),
+        title=_('We updated the Privacy Policy'),
+        text=_("You don't need to do anything."),
+        link='/legal/privacy',
+        mandatory=None,
+    ),
 )
 
 CATALOG: dict[str, NotificationType] = {entry.key: entry for entry in _TYPES}

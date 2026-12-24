@@ -7,6 +7,7 @@ class NotificationCategoryChoices(models.TextChoices):
     INVITATIONS = 'invitations', _('Invitations')
     MEMBERSHIP = 'membership', _('Membership')
     ORGANIZATION = 'organization', _('Organization')
+    ACCOUNT = 'account', _('Account')
 
 
 class NotificationKindChoices(models.TextChoices):

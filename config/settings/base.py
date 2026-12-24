@@ -63,6 +63,7 @@ LOCAL_APPS = [
     'apps.platform',
     'apps.billing',
     'apps.notifications',
+    'apps.privacy',
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -386,8 +387,13 @@ SPECTACULAR_SETTINGS = {
         'apps.platform.urls',
         'apps.billing.urls',
         'apps.notifications.urls',
+        'apps.privacy.urls',
     ],
     'ENUM_NAME_OVERRIDES': {
+        'PreferredLanguageEnum': 'apps.accounts.choices.PreferredLanguageChoices',
+        'LegalDocumentKeyEnum': 'apps.privacy.choices.LegalDocumentChoices',
+        'LegalVersionKindEnum': 'apps.privacy.choices.LegalVersionKindChoices',
+        'LegalBlockTypeEnum': 'apps.privacy.choices.LegalBlockTypeChoices',
         'NotificationCategoryEnum': (
             'apps.notifications.choices.NotificationCategoryChoices'
         ),
@@ -540,8 +546,15 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'apps.notifications.tasks.purge_notifications',
         'schedule': crontab(minute=0, hour=4),
     },
+    'announce-minor-legal-versions': {
+        'task': 'apps.privacy.tasks.announce_minor_versions',
+        'schedule': crontab(minute=40),
+    },
 }
 NOTIFICATION_RETENTION_DAYS = 90
+LEGAL_DOCUMENTS_DIR = os.environ.get('LEGAL_DOCUMENTS_DIR') or str(
+    BASE_DIR / 'apps' / 'privacy' / 'documents'
+)
 AUDIT_RETENTION_PURGE_ENABLED = (
     os.environ.get('AUDIT_RETENTION_PURGE_ENABLED', 'True').lower() == 'true'
 )

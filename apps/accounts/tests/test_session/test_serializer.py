@@ -23,6 +23,7 @@ class SessionSerializerTestCase(APITestCaseMixin, APITestCase):
                 'impersonation',
                 'subscription',
                 'read_only',
+                'pending_documents',
             },
         )
 
@@ -40,6 +41,7 @@ class SessionSerializerTestCase(APITestCaseMixin, APITestCase):
                 'impersonation',
                 'subscription',
                 'read_only',
+                'pending_documents',
             },
         )
 

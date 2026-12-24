@@ -7,11 +7,11 @@ from rest_framework.views import APIView
 
 from apps.accounts.mixins.requests import OrganizationScopedRequestMixin
 from apps.accounts.serializers.session import SessionSerializer
+from apps.accounts.services.session import session_data
 from apps.accounts.utils.requests import (
     clear_billing_suspended_context,
     clear_suspended_organization_context,
 )
-from apps.billing.selectors import is_read_only, session_subscription
 
 
 @extend_schema(
@@ -35,15 +35,9 @@ class SessionView(OrganizationScopedRequestMixin, APIView):
     def get(self, request, *args, **kwargs):
         user = self.auth_user
         organization = member.organization if (member := self.auth_member) else None
-        data = {
-            'user': user,
-            'organizations': user.active_organizations.for_member_cards(user),
-            'organization': organization,
-            'member': member,
-            'impersonation': getattr(request, 'impersonation', None),
-            'read_only': is_read_only(member),
-            'subscription': session_subscription(member),
-        }
+        data = session_data(
+            request, user=user, organization=organization, member=member
+        )
 
         serializer = SessionSerializer(
             instance=data,

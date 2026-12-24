@@ -14,6 +14,8 @@ from apps.accounts.serializers.mixins import (
 from apps.accounts.serializers.options import assignable_role_choices
 from apps.accounts.serializers.user import UserSerializer
 from apps.generics.mixins.serializers import ModelSerializerFieldsMixin
+from apps.privacy.serializers import SignupAcceptedDocuments
+from apps.privacy.services import accept_documents
 
 User = get_user_model()
 
@@ -106,18 +108,25 @@ class MemberWithInviteCreateSerializer(MemberModelSerializer):
     """Serializer for creating the Member model."""
 
     user = UserCreateWithInviteSerializer()
+    accepted_documents = SignupAcceptedDocuments()
 
     class Meta(MemberModelSerializer.Meta):
         read_only_fields = [*MemberModelSerializer.Meta.read_only_fields, 'role']
 
     def save(self, **kwargs):
         invitation = get_context_invitation(self)
+        accepted_documents = self._validated_data.pop('accepted_documents', [])
         user = self.fields['user'].create(
             {
                 **self.validated_data['user'],
                 'email': invitation.email,
                 'email_verified_at': timezone.now(),
             }
+        )
+        accept_documents(
+            user=user,
+            accepted=accepted_documents,
+            request=self.context.get('request'),
         )
         kwargs.update(
             {

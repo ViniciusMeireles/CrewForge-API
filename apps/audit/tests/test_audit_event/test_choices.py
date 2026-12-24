@@ -58,6 +58,7 @@ CATALOG = {
     'user.sessions_ended',
     'user.verification_resent',
     'user.password_reset_forced',
+    'user.legal.accepted',
     'user.impersonation_started',
     'user.impersonation_ended',
     'user.impersonation_expired',
