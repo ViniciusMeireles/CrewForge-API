@@ -6535,18 +6535,6 @@ components:
         immediate:
           type: boolean
           nullable: true
-    CategoryEnum:
-      enum:
-      - billing
-      - invitations
-      - membership
-      - organization
-      type: string
-      description: |-
-        * `billing` - Billing
-        * `invitations` - Invitations
-        * `membership` - Membership
-        * `organization` - Organization
     ChangePasswordRequest:
       type: object
       properties:
@@ -7956,7 +7944,7 @@ components:
           readOnly: true
         category:
           allOf:
-          - $ref: '#/components/schemas/CategoryEnum'
+          - $ref: '#/components/schemas/NotificationCategoryEnum'
           readOnly: true
         title:
           type: string
@@ -7996,6 +7984,18 @@ components:
       - text
       - title
       - type
+    NotificationCategoryEnum:
+      enum:
+      - billing
+      - invitations
+      - membership
+      - organization
+      type: string
+      description: |-
+        * `billing` - Billing
+        * `invitations` - Invitations
+        * `membership` - Membership
+        * `organization` - Organization
     NotificationOrganization:
       type: object
       properties:
@@ -8014,7 +8014,7 @@ components:
         type:
           type: string
         category:
-          $ref: '#/components/schemas/CategoryEnum'
+          $ref: '#/components/schemas/NotificationCategoryEnum'
         label:
           type: string
         mandatory:

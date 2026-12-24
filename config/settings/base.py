@@ -388,6 +388,9 @@ SPECTACULAR_SETTINGS = {
         'apps.notifications.urls',
     ],
     'ENUM_NAME_OVERRIDES': {
+        'NotificationCategoryEnum': (
+            'apps.notifications.choices.NotificationCategoryChoices'
+        ),
         'StoredFileAccess': 'apps.accounts.choices.StoredFileAccess',
         'InvitationStatusEnum': 'apps.accounts.choices.InvitationStatusChoices',
         'OrganizationStatusEnum': 'apps.accounts.choices.OrganizationStatusChoices',
