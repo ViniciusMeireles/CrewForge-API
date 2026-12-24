@@ -34,6 +34,12 @@ def name_in_area(name: str, area: str) -> str:
     return f'{area}{strip_area(name)}'
 
 
+def delete_object(name: str | None) -> None:
+    """Like ``remove_object``, but a storage error reaches the caller."""
+    if name:
+        stored_file_storage().delete(name)
+
+
 def remove_object(name: str, *, uuid: Any = None) -> None:
     try:
         stored_file_storage().delete(name)

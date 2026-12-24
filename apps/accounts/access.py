@@ -22,6 +22,7 @@ class Action(StrEnum):
     ORGANIZATION_RESOURCE_WRITE = 'organization.resource_write'
     ORGANIZATION_SETTINGS = 'organization.settings'
     ORGANIZATION_UPDATE = 'organization.update'
+    OWNERSHIP_MANAGE = 'ownership.manage'
     TEAM_MEMBER_CHANGE = 'team_member.change'
     TEAM_MEMBER_REMOVE = 'team_member.remove'
     TEAM_READ = 'team.read'
@@ -43,6 +44,7 @@ MINIMUM_ROLE: dict[Action, str] = {
     Action.MEMBER_READ: MemberRoleChoices.MEMBER,
     Action.ORGANIZATION_RESOURCE_WRITE: MemberRoleChoices.ADMIN,
     Action.ORGANIZATION_SETTINGS: MemberRoleChoices.OWNER,
+    Action.OWNERSHIP_MANAGE: MemberRoleChoices.OWNER,
     Action.TEAM_READ: MemberRoleChoices.MEMBER,
     Action.TEAM_WRITE: MemberRoleChoices.MANAGER,
 }
@@ -51,7 +53,9 @@ FEATURE_REQUIRED: dict[Action, str] = {
     Action.AUDIT_READ: 'audit',
 }
 
-BILLING_ACTIONS = frozenset({Action.BILLING_MANAGE, Action.BILLING_READ})
+ALLOWED_WHILE_BILLING_SUSPENDED = frozenset(
+    {Action.BILLING_MANAGE, Action.BILLING_READ, Action.OWNERSHIP_MANAGE}
+)
 
 FILE_ACCESS_ROLE: dict[str, str] = {
     StoredFileAccess.MEMBERS_ORGANIZATION: MemberRoleChoices.MEMBER,
@@ -142,7 +146,7 @@ def plan_allows(actor: Member, action: Action) -> bool:
 
 
 def billing_allows(actor: Member, action: Action) -> bool:
-    if action in BILLING_ACTIONS:
+    if action in ALLOWED_WHILE_BILLING_SUSPENDED:
         return True
     from apps.billing.enforcement import SUSPENDED, is_enabled, organization_status
 

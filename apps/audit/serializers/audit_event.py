@@ -5,6 +5,11 @@ from rest_framework import serializers
 from apps.audit.choices import CHANGE_FIELD_LABELS
 from apps.audit.models.audit_event import AuditEvent
 from apps.audit.services import model_for_target_type
+from apps.generics.utils.people import (
+    DELETED_USER_LABEL,
+    person_label,
+    person_labels,
+)
 
 
 class AuditActorSerializer(serializers.Serializer):
@@ -54,6 +59,13 @@ class AuditEventSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        for name in ('subject_label', 'target_label'):
+            data[name] = person_label(data[name])
+        data['metadata'] = person_labels(data['metadata'])
+        return data
+
     @extend_schema_field(AuditActorSerializer(allow_null=True))
     def get_actor(self, obj: AuditEvent) -> dict | None:
         if not (obj.actor_user_id or obj.actor_member_id):
@@ -61,20 +73,30 @@ class AuditEventSerializer(serializers.ModelSerializer):
         return {
             'user_id': obj.actor_user_id,
             'member_id': obj.actor_member_id,
-            'label': obj.actor_label,
+            'label': person_label(obj.actor_label),
         }
 
     @extend_schema_field(AuditImpersonatorSerializer(allow_null=True))
     def get_impersonator(self, obj: AuditEvent) -> dict | None:
         if not obj.impersonator_id:
             return None
-        return {'user_id': obj.impersonator_id, 'label': str(obj.impersonator)}
+        label = (
+            DELETED_USER_LABEL
+            if obj.impersonator.is_anonymized
+            else str(obj.impersonator)
+        )
+        return {'user_id': obj.impersonator_id, 'label': person_label(label)}
 
     @extend_schema_field(AuditEventChangeSerializer(many=True))
     def get_changes(self, obj: AuditEvent) -> list[dict]:
         model = model_for_target_type(obj.target_type)
         return [
-            {**change, 'field_display': self.field_display(model, change['field'])}
+            {
+                **change,
+                'before': person_labels(change.get('before')),
+                'after': person_labels(change.get('after')),
+                'field_display': self.field_display(model, change['field']),
+            }
             for change in obj.changes
         ]
 

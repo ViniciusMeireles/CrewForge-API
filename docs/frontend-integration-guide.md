@@ -259,6 +259,9 @@ Returns the same shape as the login response (user, organizations, organization,
 `pending_documents` lists the legal documents the user must accept before using anything else ([22](#22-privacy)); it is
 empty when nothing is pending and while viewing as another user.
 
+`account_deletion` is `null`, or `{requested_at, scheduled_for, requested_by}` while the account is scheduled for deletion;
+`organizations` is then empty and `organization` and `member` are `null` ([22.2](#222-account-deletion)).
+
 #### Member access (`member.access`)
 
 `member.access` tells which management areas the member can open. Use it to build the menu and route guards — do **not** derive area access from `role` or `permissions`.
@@ -272,6 +275,7 @@ empty when nothing is pending and while viewing as another user.
 | `audit` | Audit screen | Members with OWNER or ADMIN role, when the Plan includes `audit` |
 | `billing` | Plan and billing screen | Members with OWNER or ADMIN role |
 | `billing_manage` | Billing actions (change plan, cancel, resume, billing details, payment links) | Members with OWNER role |
+| `ownership` | Ownership transfer ([22.3](#223-ownership-transfer)) | Members with OWNER role |
 
 Keys follow the Member's Role, and the Plan for `audit` ([19.2](#192-session-and-access)): `is_superuser` grants nothing inside an Organization (ADR-009). `access` is computed on every request (never cached server-side), so re-read the session after a `403` or after a role change to get fresh values. Action-level checks inside a screen (e.g., showing an "Invite" button) still use `member.permissions`.
 
@@ -795,15 +799,16 @@ request in the API logs.
 | `ACCOUNT_BLOCKED` | 401 | `null` — correct password (or refresh / access token) of a blocked account; message "Your account is blocked. Contact support." |
 | `ORGANIZATION_SUSPENDED` | 403 | `null` — the session's Organization is suspended; the API has already dropped it from the session (go back to the Organization selection) |
 | `LEGAL_ACCEPTANCE_REQUIRED` | 403 | `null` — the user must accept the current legal documents first; read `pending_documents` in the session ([22](#22-privacy)) |
+| `ACCOUNT_DELETION_SCHEDULED` | 403 | `null` — the account is scheduled for deletion; read `account_deletion` in the session ([22.2](#222-account-deletion)) |
 | `BILLING_RESTRICTED` | 403 | `null` — a write while the Organization is read-only for an overdue payment; the context stays ([19.5](#195-delinquency)) |
 | `BILLING_SUSPENDED` | 403 | `null` — the Organization is suspended for non-payment; the Owner keeps the context and reaches only billing, the others lose it ([19.5](#195-delinquency)) |
-| `INVALID_STATE` | 409 | `null` — the action does not apply to the current state (already suspended, not blocked, own account…); `message` is user-facing. `{"reason": "document_outdated"}` when accepting a replaced legal document ([22](#22-privacy)) |
+| `INVALID_STATE` | 409 | `null` — the action does not apply to the current state (already suspended, not blocked, own account…); `message` is user-facing. `{"reason": "document_outdated"}` when accepting a replaced legal document; other reasons of exports, deletions and transfers in [22](#22-privacy) |
 | `READ_ONLY_IMPERSONATION` | 403 | `null` — a write while viewing as another user; message "Read-only while viewing as another user" |
 | `PLAN_LIMIT_REACHED` | 403 | `{"limit": "max_members" \| "max_teams" \| "storage_bytes", "current": n, "max": n}` — the creation exceeds the Plan ([19.3](#193-limits)) |
 | `PLAN_FEATURE_UNAVAILABLE` | 403 | `null` — the Role allows the area but the Plan does not include it (Audit) |
 | `BILLING_PROFILE_REQUIRED` | 400 | `{"non_field_errors": [message]}` — a paid change before the Billing Profile is complete ([19.4](#194-payments)) |
 | `GATEWAY_UNAVAILABLE` | 502 | `null` — the payment service did not answer; nothing changed, try again later |
-| `IMPERSONATION_ENDED` | 403 | `{"reason": "expired" \| "user_blocked" \| "exit" \| "signed_out", "user": <target id>}` — the viewing session ended (time, blocked user); drop it and go back to `/platform/users/{user}` |
+| `IMPERSONATION_ENDED` | 403 | `{"reason": "expired" \| "user_blocked" \| "account_deletion" \| "exit" \| "signed_out", "user": <target id>}` — the viewing session ended (time, blocked user); drop it and go back to `/platform/users/{user}` |
 | `THROTTLED` | 429 | `null`, or `{"retry_after_seconds": n}` for a per-object cooldown (platform resend verification) |
 | `INTERNAL_ERROR` | 500 | `null` |
 
@@ -1303,8 +1308,10 @@ Organization in `organizations` (session and Organization list) carries `status`
 | `GET /api/platform/organizations/{id}/teams/` | Active teams with `members_count` | `page` |
 | `GET /api/platform/organizations/{id}/invitations/` | Pending invitations | `page` |
 | `GET /api/platform/users/` | Users with `organizations_count`, `platform_role`, `is_blocked`, `is_deleted`, `email_verified` | `search`, `verified`, `blocked`, `platform_role`, `date_joined_after`, `date_joined_before`, `deleted`, `order_by` (`full_name`, `date_joined`, `last_login`), `page`, `page_size` |
-| `GET /api/platform/users/{id}/` | Detail: list fields + `blocking {blocked_at, blocked_by, reason}` or `null`, `memberships[]`, `can_impersonate`, `can_block` (for the requesting staff member) | — |
+| `GET /api/platform/users/{id}/` | Detail: list fields + `blocking {blocked_at, blocked_by, reason}` or `null`, `memberships[]`, `can_impersonate`, `can_block` (for the requesting staff member), `deletion {scheduled_for, requested_at, requested_by, requested_by_label, reason}` or `null`, `is_anonymized` | — |
 | `GET /api/platform/audit-events/` | Every Audit Event (Organization and account) with `organization {id, name}` or `null` and `subject_user` | `created_at_after`, `created_at_before`, `organization`, `user` (actor or subject), `scope` (`account` \| `organization`), `action`, `action__in`, `target_type`, `target_type__in`, `page` |
+| `GET /api/platform/deletions/` | Scheduled, running and completed deletions: `id`, `kind`, `subject_id`, `subject_label` (empty once completed), `status`, `requested_by` (`holder` \| `platform` \| `system`), `requested_by_label`, `reason`, `requested_at`, `scheduled_for`, `completed_at`, `retained_invoices_count` | `status` (`scheduled` includes `processing`; `completed`), `kind` (`user` \| `organization`), `ordering` (`requested_at`, `scheduled_for`, `completed_at`), `page`, `page_size` |
+| `GET /api/platform/deletions/{id}/` | Receipt of a completed deletion (404 otherwise): the list fields + `counts`, `retained_until`, `retention_ended_at`, `fiscal_profile`, `invoices` | — |
 
 `GET /api/platform/audit-events/filter-options/` returns the audit filter choices: `action` / `action__in` with labels, `scope`, and `organization` paginated (`?organization=<name>&page=`), same envelope as the other `filter-options` routes.
 
@@ -1328,6 +1335,8 @@ never appear in emails.
 | `POST /api/platform/users/{id}/end-sessions/` | `reason` (optional) | — |
 | `POST /api/platform/users/{id}/resend-verification/` | `reason` (optional) | `409` (already verified), `429` `THROTTLED` with `details.retry_after_seconds` |
 | `POST /api/platform/users/{id}/force-password-reset/` | `reason` (optional) | — |
+| `POST /api/platform/users/{id}/schedule-deletion/` | `reason` (required) | `409` with `details.reason`: `already_scheduled`, `platform_role`, `owns_organizations` (+ `organizations`) |
+| `POST /api/platform/users/{id}/cancel-deletion/` | `reason` (required) | `409` with `details.reason`: `not_scheduled`, `deletion_started` |
 
 Effects the SPA must handle:
 
@@ -1616,3 +1625,49 @@ lists are empty, nothing is required and nobody is blocked.
   `READ_ONLY_IMPERSONATION`. The staff member's own acceptance is required: `LEGAL_ACCEPTANCE_REQUIRED`
   while viewing as another user is about the staff member, and `pending_documents` stays empty. Exit the impersonation, then
   read the session again.
+- **Owners** can leave without accepting: with a pending acceptance, the login of an Organization they own, its Member list
+  (reading) and the ownership transfer stay available.
+
+A User whose data was erased appears everywhere as "Deleted user", in the language of the request.
+
+### 22.1. Data export
+
+| Endpoint | Method | Auth | Description |
+|---|---|---|---|
+| `/api/accounts/users/me/export/` | GET | JWT | `{"export": {id, status, requested_at, finished_at, expires_at, size} \| null, "next_request_at": date \| null}`. `status`: `in_progress`, `ready`, `failed`; an expired export is `null` |
+| `/api/accounts/users/me/export/` | POST | JWT | `{"current_password": "…"}`; 202 with the same body |
+| `/api/accounts/exports/{id}/file/` | GET | JWT | The ZIP, or a 302 to a short-lived signed URL. Open it as a navigation, not with `fetch` |
+
+- The file is prepared in the background; read the state again while `in_progress`. A notification (`export.ready`,
+  `export.failed`) and an email are sent at the end. The file is available for 7 days.
+- 409 `INVALID_STATE` with `details.reason`: `export_in_progress`, `export_cooldown` (+ `available_at`, 24 hours after the
+  last delivered export; a failed one does not count), `deletion_started`.
+- The file answers 404 to anyone but the User who requested it, and 403 `READ_ONLY_IMPERSONATION` while viewing as another
+  user. Each download is recorded in the account activity.
+
+### 22.2. Account deletion
+
+| Endpoint | Method | Auth | Description |
+|---|---|---|---|
+| `/api/accounts/users/me/deletion/` | GET | JWT | `scheduled` (`{requested_at, scheduled_for, requested_by}` or `null`), `effective_at` (date of a request made now), `organizations` (`{id, name, is_suspended}` to transfer or delete first), `has_platform_role` |
+| `/api/accounts/users/me/deletion/` | POST | JWT | `{"current_password": "…"}`; 201 `{requested_at, scheduled_for, requested_by}`. Every session ends and the cookies are cleared |
+| `/api/accounts/users/me/deletion/cancel/` | POST | JWT | 204; the account works as before |
+
+- 409 `INVALID_STATE` with `details.reason`: `owns_organizations` (+ `organizations`), `platform_role`, `already_scheduled`;
+  on cancel, `not_scheduled` and `deletion_started`.
+- During the 7 days the User can sign in, but does not cancel by doing so. Every other route answers 403
+  `ACCOUNT_DELETION_SCHEDULED`, except the ones allowed while an acceptance is pending (without the own acceptances), the
+  export and the deletion itself. The deletion is checked before the legal documents.
+- After the date the personal data is erased for good, and the same email can sign up as a new User.
+
+### 22.3. Ownership transfer
+
+`POST /api/accounts/organizations/{id}/transfer-ownership/` with `{"member": <member id>, "current_password": "…"}`; 204.
+
+- Only the Owner, with the Organization of the session (`member.access.ownership`); 403 otherwise. The Member becomes Owner
+  and the previous Owner becomes Admin: read the session again.
+- 409 `INVALID_STATE` with `details.reason = "member_unavailable"`: inactive, already the Owner, of another Organization or
+  with an account scheduled for deletion.
+- Refused like any other write while the Organization has an overdue payment (`BILLING_RESTRICTED`, `BILLING_SUSPENDED`).
+
+In the three of them a wrong password is a 400 in `details.current_password`, and repeated attempts a 429.

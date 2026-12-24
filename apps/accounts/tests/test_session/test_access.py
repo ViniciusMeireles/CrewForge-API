@@ -21,6 +21,7 @@ EXPECTED_ACCESS = {
         'audit': True,
         'billing': True,
         'billing_manage': True,
+        'ownership': True,
     },
     MemberRoleChoices.ADMIN: {
         'members': True,
@@ -30,6 +31,7 @@ EXPECTED_ACCESS = {
         'audit': True,
         'billing': True,
         'billing_manage': False,
+        'ownership': False,
     },
     MemberRoleChoices.MANAGER: {
         'members': True,
@@ -39,6 +41,7 @@ EXPECTED_ACCESS = {
         'audit': False,
         'billing': False,
         'billing_manage': False,
+        'ownership': False,
     },
     MemberRoleChoices.MEMBER: {
         'members': True,
@@ -48,6 +51,7 @@ EXPECTED_ACCESS = {
         'audit': False,
         'billing': False,
         'billing_manage': False,
+        'ownership': False,
     },
 }
 

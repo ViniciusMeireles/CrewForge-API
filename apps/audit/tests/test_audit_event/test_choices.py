@@ -8,6 +8,10 @@ from apps.audit.choices import (
 )
 
 CATALOG = {
+    'user.export.requested',
+    'user.export.downloaded',
+    'user.deletion.requested',
+    'user.deletion.canceled',
     'organization.created',
     'organization.updated',
     'organization.deleted',

@@ -226,6 +226,27 @@ _TYPES = (
         link='/legal/privacy',
         mandatory=None,
     ),
+    NotificationType(
+        key='export.ready',
+        category=Category.ACCOUNT,
+        kind=Kind.ACCOUNT,
+        label=_('Data export ready'),
+        title=_('Your data export is ready'),
+        text=_('Available until {date}.'),
+        link='/profile/privacy',
+        mandatory=None,
+        date_params=('date',),
+    ),
+    NotificationType(
+        key='export.failed',
+        category=Category.ACCOUNT,
+        kind=Kind.ACCOUNT,
+        label=_('Data export failed'),
+        title=_("We couldn't prepare your export"),
+        text=_('Request it again.'),
+        link='/profile/privacy',
+        mandatory=None,
+    ),
 )
 
 CATALOG: dict[str, NotificationType] = {entry.key: entry for entry in _TYPES}
@@ -247,6 +268,10 @@ ORGANIZATION_NOTICE_KEYS: dict[str, str] = {
     'OrganizationReactivatedEmail': 'organization.reactivated',
     'OwnershipTransferredNewOwnerEmail': 'organization.ownership_received',
     'OwnershipTransferredPreviousOwnerEmail': 'organization.ownership_transferred',
+    'OwnershipTransferredByOwnerNewOwnerEmail': 'organization.ownership_received',
+    'OwnershipTransferredByOwnerPreviousOwnerEmail': (
+        'organization.ownership_transferred'
+    ),
 }
 
 

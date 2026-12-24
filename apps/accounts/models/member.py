@@ -145,6 +145,10 @@ class Member(BaseModel):
     def has_billing_manage_access(self) -> bool:
         return authorize(self, Action.BILLING_MANAGE)
 
+    @property
+    def has_ownership_access(self) -> bool:
+        return authorize(self, Action.OWNERSHIP_MANAGE)
+
     @classmethod
     def label_expression(
         cls, outer_ref: str | None = None

@@ -1,13 +1,18 @@
+import logging
+from typing import Any, ClassVar
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import update_last_login
 from django.utils.module_loading import import_string
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from rest_framework import serializers
 from rest_framework.serializers import SerializerMetaclass
 
 from apps.accounts.choices import MemberRoleChoices
 from apps.accounts.mixins.fields import OrganizationScopedFieldMixin
 from apps.accounts.settings import jwt_settings
+from apps.accounts.utils.security_log import log_security_event
 
 User = get_user_model()
 
@@ -25,6 +30,32 @@ class ValidateRoleSerializerMixin(OrganizationScopedFieldMixin):
             raise serializers.ValidationError(
                 _('Not allowed to set the %(role)s role.') % {'role': value}
             )
+        return value
+
+
+class CurrentPasswordMixin(metaclass=SerializerMetaclass):
+    """Ask for the password of the request User again."""
+
+    current_password = serializers.CharField(
+        write_only=True,
+        required=True,
+        style={'input_type': 'password'},
+    )
+
+    confirmation_failure_event = 'auth.password_confirmation.failed'
+
+    default_error_messages: ClassVar[dict[str, Any]] = {
+        'incorrect_password': gettext_lazy('Current password is incorrect.'),
+    }
+
+    def validate_current_password(self, value):
+        request = self.context['request']
+        if not request.user.check_password(value):
+            if self.confirmation_failure_event:
+                log_security_event(
+                    self.confirmation_failure_event, request, level=logging.WARNING
+                )
+            self.fail('incorrect_password')
         return value
 
 

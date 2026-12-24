@@ -83,6 +83,13 @@ class AuditActionChoices(models.TextChoices):
     )
     USER_PROFILE_UPDATED = 'user.profile.updated', _('Profile updated')
     USER_LEGAL_ACCEPTED = 'user.legal.accepted', _('Terms accepted')
+    USER_EXPORT_REQUESTED = 'user.export.requested', _('Data export requested')
+    USER_EXPORT_DOWNLOADED = 'user.export.downloaded', _('Data export downloaded')
+    USER_DELETION_REQUESTED = (
+        'user.deletion.requested',
+        _('Account deletion requested'),
+    )
+    USER_DELETION_CANCELED = 'user.deletion.canceled', _('Account deletion canceled')
     USER_NOTIFICATION_PREFERENCES_UPDATED = (
         'user.notification_preferences_updated',
         _('Notification preferences updated'),

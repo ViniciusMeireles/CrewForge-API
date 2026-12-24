@@ -1,5 +1,6 @@
 from apps.accounts.choices import MemberRoleChoices
 from apps.generics.utils.formats import format_amount, format_date
+from apps.generics.utils.people import person_label
 from apps.notifications.catalog import NotificationType
 
 
@@ -16,7 +17,9 @@ def _role_label(value) -> str:
 
 
 def display_params(entry: NotificationType, params: dict) -> SafeParams:
-    values = SafeParams({k: v for k, v in (params or {}).items() if v is not None})
+    values = SafeParams(
+        {k: person_label(v) for k, v in (params or {}).items() if v is not None}
+    )
     for name in entry.role_params:
         if name in values:
             values[name] = _role_label(values[name])

@@ -3,6 +3,7 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 from apps.accounts.mixins.serializers import ModelSerializerMixin
+from apps.accounts.serializers.mixins import CurrentPasswordMixin
 from apps.accounts.serializers.user import run_password_validators
 
 User = get_user_model()
@@ -31,12 +32,9 @@ class UserProfileSerializer(ModelSerializerMixin, serializers.ModelSerializer):
         return super().update(instance, validated_data)
 
 
-class ChangePasswordSerializer(serializers.Serializer):
-    current_password = serializers.CharField(
-        write_only=True,
-        required=True,
-        style={'input_type': 'password'},
-    )
+class ChangePasswordSerializer(CurrentPasswordMixin, serializers.Serializer):
+    confirmation_failure_event = ''
+
     new_password = serializers.CharField(
         write_only=True,
         required=True,
@@ -45,18 +43,8 @@ class ChangePasswordSerializer(serializers.Serializer):
     )
 
     default_error_messages = {
-        'incorrect_password': _('Current password is incorrect.'),
         'same_password': _('New password must be different from current password.'),
     }
-
-    def validate_current_password(self, value):
-        user = self.context['request'].user
-        if not user.check_password(value):
-            raise serializers.ValidationError(
-                self.default_error_messages['incorrect_password'],
-                code='incorrect_password',
-            )
-        return value
 
     def validate_new_password(self, value):
         run_password_validators(value, self.context['request'].user)
@@ -65,8 +53,5 @@ class ChangePasswordSerializer(serializers.Serializer):
     def validate(self, attrs):
         attrs = super().validate(attrs=attrs)
         if attrs.get('current_password') == attrs.get('new_password'):
-            raise serializers.ValidationError(
-                self.default_error_messages['same_password'],
-                code='same_password',
-            )
+            self.fail('same_password')
         return attrs

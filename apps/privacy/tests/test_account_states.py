@@ -2,19 +2,21 @@ from types import SimpleNamespace
 
 from django.test import SimpleTestCase
 from django.urls import URLResolver, get_resolver, reverse
+from django.utils import timezone
 from rest_framework import status as http_status
 from rest_framework.permissions import AllowAny
 from rest_framework.test import APITestCase
 
 from apps.accounts.choices import MemberRoleChoices
-from apps.accounts.exceptions import LegalAcceptanceRequired
+from apps.accounts.exceptions import AccountDeletionScheduled, LegalAcceptanceRequired
 from apps.accounts.factories.members import MemberFactory
 from apps.accounts.factories.users import DEFAULT_PASSWORD, UserFactory
 from apps.platform.authentication import ImpersonationAuthentication
 from apps.platform.tests.test_impersonation import signed_in
 from apps.privacy.account_states import (
+    ALLOWED_WHILE_DELETION_SCHEDULED,
     ALLOWED_WHILE_PENDING,
-    refuse_pending_acceptance,
+    refuse_account_state,
 )
 from apps.privacy.tests.helpers import LegalDocumentsMixin, accepted
 
@@ -46,6 +48,14 @@ def api_routes(patterns=None, namespace=None, prefix=''):
             yield name, view
 
 
+def route_request(name):
+    return SimpleNamespace(
+        resolver_match=SimpleNamespace(view_name=name, kwargs={}),
+        method='GET',
+        session={},
+    )
+
+
 class RouteCoverageTestCase(LegalDocumentsMixin, SimpleTestCase):
     def test_every_route_checks_the_state(self):
         outside = {
@@ -62,9 +72,9 @@ class RouteCoverageTestCase(LegalDocumentsMixin, SimpleTestCase):
         self.assertLessEqual(ALLOWED_WHILE_PENDING, names)
         allowed = set()
         for name in names:
-            request = SimpleNamespace(resolver_match=SimpleNamespace(view_name=name))
+            request = route_request(name)
             try:
-                refuse_pending_acceptance(request, user)
+                refuse_account_state(request, user)
             except LegalAcceptanceRequired:
                 continue
             allowed.add(name)
@@ -73,7 +83,19 @@ class RouteCoverageTestCase(LegalDocumentsMixin, SimpleTestCase):
     def test_request_without_a_route_is_refused(self):
         self.publish_both()
         with self.assertRaises(LegalAcceptanceRequired):
-            refuse_pending_acceptance(SimpleNamespace(), UserFactory.build())
+            refuse_account_state(SimpleNamespace(), UserFactory.build())
+
+    def test_scheduled_deletion_refuses_every_other_route(self):
+        self.publish_both()
+        user = UserFactory.build(deletion_scheduled_for=timezone.now())
+        allowed = set()
+        for name in {name for name, _view in api_routes()}:
+            try:
+                refuse_account_state(route_request(name), user)
+            except AccountDeletionScheduled:
+                continue
+            allowed.add(name)
+        self.assertEqual(allowed, ALLOWED_WHILE_DELETION_SCHEDULED)
 
     def test_public_routes_are_allowed(self):
         public = {
@@ -153,6 +175,54 @@ class PendingAcceptanceTestCase(LegalDocumentsMixin, APITestCase):
             format='json',
         )
         self.assertLess(response.status_code, http_status.HTTP_300_MULTIPLE_CHOICES)
+
+
+class OwnerWhilePendingTestCase(LegalDocumentsMixin, APITestCase):
+    def setUp(self):
+        self.publish_both()
+        self.owner = MemberFactory(replace_owner=True, role=MemberRoleChoices.OWNER)
+        self.other = MemberFactory(
+            role=MemberRoleChoices.ADMIN, organization=self.owner.organization
+        )
+
+    def login(self, api, organization_id):
+        return api.post(reverse('accounts:organizations-login', args=[organization_id]))
+
+    def transfer(self, api, organization_id, member):
+        return api.post(
+            reverse(
+                'accounts:organizations-transfer-ownership', args=[organization_id]
+            ),
+            {'member': member.pk, 'current_password': DEFAULT_PASSWORD},
+            format='json',
+        )
+
+    def test_owner_can_transfer_without_accepting(self):
+        organization_id = self.owner.organization_id
+        api = signed_in(self.owner.user)
+        self.assertEqual(self.login(api, organization_id).status_code, 200)
+        self.assertEqual(api.get(reverse('accounts:members-list')).status_code, 200)
+        response = api.post(reverse('accounts:members-list'), {}, format='json')
+        self.assertEqual(response.data['error']['code'], CODE)
+        response = self.transfer(api, organization_id, self.other)
+        self.assertEqual(response.status_code, http_status.HTTP_204_NO_CONTENT)
+        response = api.get(reverse('accounts:members-list'))
+        self.assertEqual(response.data['error']['code'], CODE)
+
+    def test_other_roles_are_refused(self):
+        organization_id = self.owner.organization_id
+        api = signed_in(self.other.user)
+        response = self.login(api, organization_id)
+        self.assertEqual(response.data['error']['code'], CODE)
+        response = self.transfer(api, organization_id, self.other)
+        self.assertEqual(response.data['error']['code'], CODE)
+
+    def test_owner_of_another_organization_is_refused(self):
+        api = signed_in(
+            MemberFactory(replace_owner=True, role=MemberRoleChoices.OWNER).user
+        )
+        response = self.login(api, self.owner.organization_id)
+        self.assertEqual(response.data['error']['code'], CODE)
 
 
 class ImpersonationAcceptanceTestCase(LegalDocumentsMixin, APITestCase):

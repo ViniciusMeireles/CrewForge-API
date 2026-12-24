@@ -140,6 +140,13 @@ immutable versions. A **relevant** version blocks every User until they accept i
 **Acceptance** (`LegalAcceptance`) keeps the version, moment, language and IP, and is never edited. See
 [Legal documents](./legal-documents.md).
 
+### Data Export / Account Deletion
+
+A User exports their own data as a ZIP (`DataExport`) and deletes their account alone (`DeletionRequest`). The deletion waits
+7 days, in which signing in only allows to cancel or export. Then the account is **anonymized**: the `User` row stays as
+"Deleted user" so that what belongs to the Organizations keeps its references, and no personal data is left. An Owner must
+transfer the Organization first; Platform Staff must lose the platform role first.
+
 ### OrganizationProfile / OrganizationImage
 
 Extended metadata for an organization. Profile holds website/description.

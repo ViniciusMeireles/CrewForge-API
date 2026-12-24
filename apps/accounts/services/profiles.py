@@ -19,6 +19,8 @@ PROFILE_AUDIT_EXCLUDE = (
     'date_joined',
     'accepted_terms_version',
     'accepted_privacy_version',
+    'deletion_scheduled_for',
+    'anonymized_at',
 )
 
 

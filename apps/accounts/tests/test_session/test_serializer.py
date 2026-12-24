@@ -24,6 +24,7 @@ class SessionSerializerTestCase(APITestCaseMixin, APITestCase):
                 'subscription',
                 'read_only',
                 'pending_documents',
+                'account_deletion',
             },
         )
 
@@ -42,6 +43,7 @@ class SessionSerializerTestCase(APITestCaseMixin, APITestCase):
                 'subscription',
                 'read_only',
                 'pending_documents',
+                'account_deletion',
             },
         )
 
@@ -125,6 +127,7 @@ class SessionSerializerTestCase(APITestCaseMixin, APITestCase):
                 'audit',
                 'billing',
                 'billing_manage',
+                'ownership',
             },
         )
         for value in access.values():

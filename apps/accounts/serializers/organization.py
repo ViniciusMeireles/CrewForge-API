@@ -6,6 +6,7 @@ from apps.accounts.access import can_enter
 from apps.accounts.choices import OrganizationErrorMessages
 from apps.accounts.mixins.serializers import ModelSerializerMixin
 from apps.accounts.models.organization import Organization, OrganizationProfile
+from apps.accounts.serializers.mixins import CurrentPasswordMixin
 from apps.accounts.services.organizations import create_owner_membership
 from apps.billing.enforcement import SUSPENDED, organization_status
 from apps.billing.services import start_subscription
@@ -186,3 +187,7 @@ class OrganizationSerializer(ModelSerializerMixin, serializers.ModelSerializer):
                 )
             profile_serializer.save(**{'organization': instance} if creating else {})
         return instance
+
+
+class TransferOwnershipSerializer(CurrentPasswordMixin, serializers.Serializer):
+    member = serializers.IntegerField(min_value=1)

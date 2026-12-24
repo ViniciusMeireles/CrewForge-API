@@ -29,7 +29,16 @@ from apps.billing.models.subscription import Subscription
 from apps.billing.selectors import next_charge
 from apps.billing.serializers import InvoiceSerializer, NextChargeSerializer
 from apps.generics.utils.formats import format_amount
+from apps.generics.utils.people import PersonNameSerializerMixin, person_label
 from apps.platform.impersonation import can_be_impersonated
+from apps.privacy.choices import (
+    LISTED_DELETION_CHOICES,
+    DataSubjectChoices,
+    DeletionRequesterChoices,
+    DeletionStatusChoices,
+)
+from apps.privacy.models import DeletionRequest
+from apps.privacy.services import open_deletion
 from apps.teams.models.team import Team
 
 User = get_user_model()
@@ -78,7 +87,11 @@ class PlatformOrganizationCountsSerializer(serializers.Serializer):
 def user_ref(user) -> dict | None:
     if user is None:
         return None
-    return {'id': user.pk, 'full_name': user.full_name, 'email': user.email}
+    return {
+        'id': user.pk,
+        'full_name': person_label(user.full_name),
+        'email': user.email,
+    }
 
 
 class PlatformOrganizationListSerializer(serializers.ModelSerializer):
@@ -227,7 +240,9 @@ class PlatformBlockingSerializer(serializers.Serializer):
     reason = serializers.CharField()
 
 
-class PlatformUserListSerializer(serializers.ModelSerializer):
+class PlatformUserListSerializer(
+    PersonNameSerializerMixin, serializers.ModelSerializer
+):
     email_verified = serializers.BooleanField(read_only=True)
     organizations_count = serializers.IntegerField(read_only=True)
     is_blocked = serializers.BooleanField(read_only=True)
@@ -254,11 +269,44 @@ class PlatformUserListSerializer(serializers.ModelSerializer):
         return not obj.is_active
 
 
+def requester_label(deletion: DeletionRequest) -> str:
+    """Name of the platform staff; holders and the system have none."""
+    if (
+        deletion.requested_by != DeletionRequesterChoices.PLATFORM
+        or deletion.requester is None
+    ):
+        return ''
+    return str(person_label(deletion.requester.full_name))
+
+
+class PlatformScheduledDeletionSerializer(serializers.ModelSerializer):
+    requested_by = serializers.ChoiceField(
+        DeletionRequesterChoices.choices, read_only=True
+    )
+    requested_by_label = serializers.SerializerMethodField()
+
+    class Meta:
+        model = DeletionRequest
+        fields = [
+            'scheduled_for',
+            'requested_at',
+            'requested_by',
+            'requested_by_label',
+            'reason',
+        ]
+        read_only_fields = fields
+
+    def get_requested_by_label(self, obj) -> str:
+        return requester_label(obj)
+
+
 class PlatformUserDetailSerializer(PlatformUserListSerializer):
     blocking = serializers.SerializerMethodField()
     memberships = serializers.SerializerMethodField()
     can_impersonate = serializers.SerializerMethodField()
     can_block = serializers.SerializerMethodField()
+    deletion = serializers.SerializerMethodField()
+    is_anonymized = serializers.BooleanField(read_only=True)
 
     class Meta(PlatformUserListSerializer.Meta):
         fields = [
@@ -267,6 +315,8 @@ class PlatformUserDetailSerializer(PlatformUserListSerializer):
             'memberships',
             'can_impersonate',
             'can_block',
+            'deletion',
+            'is_anonymized',
         ]
         read_only_fields = fields
 
@@ -293,6 +343,12 @@ class PlatformUserDetailSerializer(PlatformUserListSerializer):
         )
         return PlatformMembershipSerializer(members, many=True).data
 
+    @extend_schema_field(PlatformScheduledDeletionSerializer(allow_null=True))
+    def get_deletion(self, obj) -> dict | None:
+        if (deletion := open_deletion(obj)) is None:
+            return None
+        return PlatformScheduledDeletionSerializer(deletion).data
+
     def get_can_impersonate(self, obj) -> bool:
         staff = self._request_user()
         return bool(staff and can_be_impersonated(staff, obj))
@@ -302,6 +358,91 @@ class PlatformUserDetailSerializer(PlatformUserListSerializer):
         return bool(
             staff and staff.is_platform_admin and staff.pk != obj.pk and obj.is_active
         )
+
+
+class PlatformDeletionSerializer(serializers.ModelSerializer):
+    kind = serializers.ChoiceField(DataSubjectChoices.choices, read_only=True)
+    status = serializers.ChoiceField(LISTED_DELETION_CHOICES, read_only=True)
+    subject_label = serializers.SerializerMethodField()
+    requested_by = serializers.ChoiceField(
+        DeletionRequesterChoices.choices, read_only=True
+    )
+    requested_by_label = serializers.SerializerMethodField()
+    retained_invoices_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = DeletionRequest
+        fields = [
+            'id',
+            'kind',
+            'subject_id',
+            'subject_label',
+            'status',
+            'requested_by',
+            'requested_by_label',
+            'reason',
+            'requested_at',
+            'scheduled_for',
+            'completed_at',
+            'retained_invoices_count',
+        ]
+        read_only_fields = fields
+
+    def get_subject_label(self, obj) -> str:
+        if obj.status == DeletionStatusChoices.COMPLETED:
+            return ''
+        if obj.organization is not None:
+            return obj.organization.name
+        return obj.user.full_name if obj.user is not None else ''
+
+    def get_requested_by_label(self, obj) -> str:
+        return requester_label(obj)
+
+    def get_retained_invoices_count(self, obj) -> int:
+        return 0
+
+
+class ReceiptFiscalProfileSerializer(serializers.Serializer):
+    legal_name = serializers.CharField()
+    tax_id = serializers.CharField()
+    address = serializers.CharField()
+
+
+class ReceiptInvoiceSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    issued_at = serializers.DateTimeField()
+    paid_at = serializers.DateTimeField(allow_null=True)
+    description = serializers.CharField()
+    amount = serializers.DecimalField(max_digits=10, decimal_places=2)
+    status = serializers.CharField()
+    nfse_status = serializers.CharField()
+    nfse_number = serializers.CharField()
+    nfse_url = serializers.CharField()
+
+
+class PurgeReceiptSerializer(PlatformDeletionSerializer):
+    counts = serializers.DictField(child=serializers.IntegerField(), read_only=True)
+    fiscal_profile = serializers.SerializerMethodField()
+    invoices = serializers.SerializerMethodField()
+
+    class Meta(PlatformDeletionSerializer.Meta):
+        fields = [
+            *PlatformDeletionSerializer.Meta.fields,
+            'counts',
+            'retained_until',
+            'retention_ended_at',
+            'fiscal_profile',
+            'invoices',
+        ]
+        read_only_fields = fields
+
+    @extend_schema_field(ReceiptFiscalProfileSerializer(allow_null=True))
+    def get_fiscal_profile(self, obj) -> None:
+        return None
+
+    @extend_schema_field(ReceiptInvoiceSerializer(many=True))
+    def get_invoices(self, obj) -> list:
+        return []
 
 
 class PlatformAuditOrganizationSerializer(serializers.ModelSerializer):

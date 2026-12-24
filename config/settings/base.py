@@ -392,6 +392,8 @@ SPECTACULAR_SETTINGS = {
     'ENUM_NAME_OVERRIDES': {
         'PreferredLanguageEnum': 'apps.accounts.choices.PreferredLanguageChoices',
         'LegalDocumentKeyEnum': 'apps.privacy.choices.LegalDocumentChoices',
+        'DataSubjectEnum': 'apps.privacy.choices.DataSubjectChoices',
+        'DeletionStatusEnum': 'apps.privacy.choices.LISTED_DELETION_CHOICES',
         'LegalVersionKindEnum': 'apps.privacy.choices.LegalVersionKindChoices',
         'LegalBlockTypeEnum': 'apps.privacy.choices.LegalBlockTypeChoices',
         'NotificationCategoryEnum': (
@@ -550,10 +552,25 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'apps.privacy.tasks.announce_minor_versions',
         'schedule': crontab(minute=40),
     },
+    'expire-data-exports': {
+        'task': 'apps.privacy.tasks.expire_exports',
+        'schedule': crontab(minute=50),
+    },
+    'run-due-deletions': {
+        'task': 'apps.privacy.tasks.run_due_deletions',
+        'schedule': crontab(minute=0, hour=5),
+    },
 }
 NOTIFICATION_RETENTION_DAYS = 90
 LEGAL_DOCUMENTS_DIR = os.environ.get('LEGAL_DOCUMENTS_DIR') or str(
     BASE_DIR / 'apps' / 'privacy' / 'documents'
+)
+ACCOUNT_DELETION_GRACE_DAYS = int(os.environ.get('ACCOUNT_DELETION_GRACE_DAYS', '7'))
+DATA_EXPORT_RETENTION_DAYS = int(os.environ.get('DATA_EXPORT_RETENTION_DAYS', '7'))
+DATA_EXPORT_MAX_MB = int(os.environ.get('DATA_EXPORT_MAX_MB', '10240'))
+ACCESS_RECORD_RETENTION_DAYS = int(os.environ.get('ACCESS_RECORD_RETENTION_DAYS', '0'))
+PRIVACY_DELETIONS_ENABLED = (
+    os.environ.get('PRIVACY_DELETIONS_ENABLED', 'True').lower() == 'true'
 )
 AUDIT_RETENTION_PURGE_ENABLED = (
     os.environ.get('AUDIT_RETENTION_PURGE_ENABLED', 'True').lower() == 'true'

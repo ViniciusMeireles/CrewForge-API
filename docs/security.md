@@ -137,14 +137,20 @@ These rules are non-negotiable:
    non-Members (`OrganizationViewSet` scopes every action but `create`).
 10. **The Owner is protected.** No one, including the Owner, deletes the Owner
     Member or changes its role through the members API (`403`, security event
-    `member.owner_protected`); ownership moves only through the platform transfer.
+    `member.owner_protected`); ownership moves only through the transfer, by the Owner with the current password or by the platform.
 11. **Identity belongs to the User.** Member update never writes the nested User;
     only the User changes their own profile (`/api/accounts/users/me/`).
 12. **A pending legal acceptance closes the API.** `ImpersonationAuthentication` refuses
     the signed-in User (never the impersonated one) on every route outside
     `ALLOWED_WHILE_PENDING` (`apps/privacy/account_states.py`) with 403, never 401.
     A view with its own authentication, or a new public route, fails
-    `apps/privacy/tests/test_account_states.py` until it is decided there.
+    `apps/privacy/tests/test_account_states.py` until it is decided there. An Owner keeps the login, the Member list and the
+    ownership transfer of their Organizations.
+13. **A scheduled deletion closes the account.** The same check refuses every route outside
+    `ALLOWED_WHILE_DELETION_SCHEDULED`, before the acceptance. The request ends every session and impersonation, and only the
+    User or a platform `admin` cancels it.
+14. **Exports are private.** The file is served only to its requester, never during an impersonation, with `no-store`; each
+    download is an Audit Event. No secret, invitation key or data of other people goes into it.
 
 ---
 
@@ -362,6 +368,7 @@ event-specific ids — never emails, passwords or tokens.
 | `auth.refresh.rejected` | WARNING | No |
 | `auth.logout`, `auth.signup` | INFO | Yes |
 | `auth.password.changed` / `auth.password_change.failed` | INFO / WARNING | Yes |
+| `auth.password_confirmation.failed` (export, account deletion, ownership transfer) | WARNING | No |
 | `auth.password_reset.requested` / `.completed` / `.failed` | INFO / INFO / WARNING | Yes |
 | `auth.email.verified` / `auth.email_verification.failed` | INFO / WARNING | Yes |
 | `organization.login`, `invitation.accepted`, `member.readmitted` | INFO | Yes |
@@ -388,6 +395,11 @@ write fails the request. Standard ViewSet writes are declared per ViewSet with
 
 - Audit Events are append-only: no write endpoints, `save()` refuses updates and `delete()`
   refuses deletion; the admin is read-only.
+- **Anonymization:** the only update paths are `AuditEventQuerySet.anonymize_user`, `anonymize_file` (names of their
+  private files) and `expire_access_records`. The first replaces the name and email of a deleted
+  User by a neutral label, matched by id, and removes their IPs; in the events of other people it looks only for emails the User
+  proved to own. With `ACCESS_RECORD_RETENTION_DAYS`, sign-in events keep the
+  IP until the period ends.
 - Snapshots exclude `password`, `key`, `token`, `last_login`, `session_key` and bookkeeping
   fields (`id`, `is_active`, timestamps, `created_by`/`updated_by`); Invitations also exclude `key` and `last_email_sent_at`; the profile never stores
   email values.

@@ -14,6 +14,8 @@ from apps.audit.choices import PLAN_ACTION_PREFIX
 from apps.audit.models.audit_event import AuditEvent
 from apps.billing.choices import SubscriptionStatusChoices
 from apps.generics.utils.filters import PeriodValidationMixin, StableOrderingFilter
+from apps.privacy.choices import DataSubjectChoices, DeletionStatusChoices
+from apps.privacy.models import DeletionRequest
 
 User = get_user_model()
 
@@ -132,6 +134,36 @@ class PlatformMemberFilter(filterset.FilterSet):
         if not value:
             return queryset
         return queryset.exclude(role=MemberRoleChoices.OWNER)
+
+
+class PlatformDeletionFilter(filterset.FilterSet):
+    status = filters.ChoiceFilter(
+        choices=[
+            choice
+            for choice in DeletionStatusChoices.choices
+            if choice[0]
+            in (DeletionStatusChoices.SCHEDULED, DeletionStatusChoices.COMPLETED)
+        ],
+        method='filter_status',
+        label=_('Status'),
+    )
+    kind = filters.ChoiceFilter(choices=DataSubjectChoices.choices)
+    ordering = StableOrderingFilter(
+        fields=(
+            ('requested_at', 'requested_at'),
+            ('scheduled_for', 'scheduled_for'),
+            ('completed_at', 'completed_at'),
+        ),
+    )
+
+    class Meta:
+        model = DeletionRequest
+        fields = ['status', 'kind']
+
+    def filter_status(self, queryset, name, value):
+        if value == DeletionStatusChoices.SCHEDULED:
+            return queryset.filter(status__in=DeletionRequest.OPEN_STATUSES)
+        return queryset.filter(status=value)
 
 
 class PlatformAuditEventFilter(PeriodValidationMixin, filterset.FilterSet):

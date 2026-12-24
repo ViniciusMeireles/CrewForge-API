@@ -5,7 +5,11 @@ from apps.accounts.serializers.organization import OrganizationListSerializer
 from apps.accounts.serializers.user import UserReadySerializer
 from apps.billing.choices import SubscriptionStatusChoices
 from apps.billing.delinquency_serializers import DelinquencySerializer
-from apps.privacy.serializers import LegalDocumentSummarySerializer
+from apps.generics.utils.people import PersonNameSerializerMixin
+from apps.privacy.serializers import (
+    LegalDocumentSummarySerializer,
+    ScheduledDeletionSerializer,
+)
 
 
 class MemberPermissionsSerializer(serializers.ModelSerializer):
@@ -37,6 +41,7 @@ class MemberAccessSerializer(serializers.ModelSerializer):
     billing_manage = serializers.BooleanField(
         source='has_billing_manage_access', read_only=True
     )
+    ownership = serializers.BooleanField(source='has_ownership_access', read_only=True)
 
     class Meta:
         model = Member
@@ -48,6 +53,7 @@ class MemberAccessSerializer(serializers.ModelSerializer):
             'audit',
             'billing',
             'billing_manage',
+            'ownership',
         ]
 
 
@@ -66,7 +72,7 @@ class SessionUserSerializer(UserReadySerializer):
         read_only_fields = fields
 
 
-class SessionPersonSerializer(serializers.Serializer):
+class SessionPersonSerializer(PersonNameSerializerMixin, serializers.Serializer):
     id = serializers.IntegerField(read_only=True)
     full_name = serializers.CharField(read_only=True)
 
@@ -106,6 +112,7 @@ class SessionSerializer(serializers.Serializer):
     pending_documents = LegalDocumentSummarySerializer(
         many=True, read_only=True, default=list
     )
+    account_deletion = ScheduledDeletionSerializer(allow_null=True, default=None)
 
 
 class CookieSettingsSerializer(serializers.Serializer):

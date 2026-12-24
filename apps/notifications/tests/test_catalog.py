@@ -10,7 +10,7 @@ from apps.notifications.choices import (
 
 class CatalogTestCase(SimpleTestCase):
     def test_v1_keys(self):
-        self.assertEqual(len(catalog.CATALOG), 20)
+        self.assertEqual(len(catalog.CATALOG), 22)
         for entry in catalog.CATALOG.values():
             with self.subTest(key=entry.key):
                 self.assertIn(entry.category, NotificationCategoryChoices.values)

@@ -4,7 +4,7 @@
 
 CrewForge is a Django REST API for organization-aware access control.
 
-- **Organizations**, **members**, **invitations**, **teams**, **files** (local disk or S3-compatible buckets, [ADR-015](../docs/adr/015-object-storage.md)), **audit trail**, **in-app notifications** (`apps/notifications/`, [ADR-016](../docs/adr/016-in-app-notifications.md)), **plans, limits and payments** (`apps/billing/`, [ADR-013](../docs/adr/013-plans-and-entitlements.md), [ADR-014](../docs/adr/014-payment-gateway.md)), **legal documents and their acceptance** (`apps/privacy/`)
+- **Organizations**, **members**, **invitations**, **teams**, **files** (local disk or S3-compatible buckets, [ADR-015](../docs/adr/015-object-storage.md)), **audit trail**, **in-app notifications** (`apps/notifications/`, [ADR-016](../docs/adr/016-in-app-notifications.md)), **plans, limits and payments** (`apps/billing/`, [ADR-013](../docs/adr/013-plans-and-entitlements.md), [ADR-014](../docs/adr/014-payment-gateway.md)), **legal documents and their acceptance, data export, account deletion** (`apps/privacy/`, [ADR-018](../docs/adr/018-anonymization-and-purge.md))
 - Organization context via session (`organization_id`) — JWT alone is NOT enough
 - Platform panel (`/api/platform/`, `apps/platform/`): staff-only, JWT + `User.platform_role`, the one exception to the Organization context ([ADR-009](../docs/adr/009-platform-access-outside-organization-context.md))
 - Role hierarchy: Owner > Admin > Manager > Member
@@ -62,6 +62,7 @@ Agents must NOT assume JWT alone is sufficient.
 - Import generics from `apps/generics/`, not from `apps/accounts/`.
 - Permission changes are high-impact: always add tests.
 - New public routes are added to `ALLOWED_WHILE_PENDING` (`apps/privacy/account_states.py`); never edit a published legal document.
+- New relations to `User` are declared in `apps/privacy/purge_registry.py`, and the anonymization handles their personal data.
 - Never commit secrets or put real values in `example.env`.
 
 ---

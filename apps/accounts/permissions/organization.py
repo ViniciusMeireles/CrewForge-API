@@ -23,4 +23,11 @@ class OrganizationPermission(permissions.BasePermission):
                     is_active=True,
                 ).exists()
             )
-        return authorize(get_member(request), Action.ORGANIZATION_UPDATE, obj)
+        member = get_member(request)
+        if view.action == 'transfer_ownership':
+            return (
+                member is not None
+                and member.organization_id == obj.pk
+                and authorize(member, Action.OWNERSHIP_MANAGE)
+            )
+        return authorize(member, Action.ORGANIZATION_UPDATE, obj)

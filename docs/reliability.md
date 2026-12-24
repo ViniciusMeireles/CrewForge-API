@@ -62,6 +62,7 @@ All API errors use a standardized JSON envelope implemented by
 | `VALIDATION_ERROR` | 400 | Per-field dict |
 | `AUTHENTICATION_ERROR` | 401 | `null` |
 | `PERMISSION_DENIED` | 403 | `null` |
+| `ACCOUNT_DELETION_SCHEDULED` | 403 | `null` |
 | `NOT_FOUND` | 404 | `null` |
 | `PARSE_ERROR` | 400 | `null` (malformed body) |
 | `METHOD_NOT_ALLOWED` | 405 | `null` |
@@ -228,10 +229,28 @@ Celery beat (`CELERY_BEAT_SCHEDULE` in `config/settings/base.py`) runs:
 | `apps.accounts.tasks.flush_expired_tokens` | `flushexpiredtokens` | daily 03:00 |
 | `apps.accounts.tasks.clear_sessions` | `clearsessions` | daily 03:15 |
 | `apps.accounts.tasks.expire_invitations` | `expire_invites` | hourly |
+| `apps.privacy.tasks.expire_exports` | — | hourly at :50 |
+| `apps.privacy.tasks.run_due_deletions` | — | daily 05:00 |
+
+**Data exports** run in Celery with a soft limit of 1 hour. A failed one is marked and notified, and an export lost with its
+worker is failed after 2 hours. An expired file is removed before its row, so a storage error is retried on the next run.
+
+**Account deletions** ([ADR-018](../../docs/adr/018-anonymization-and-purge.md)) are queued one task per account, under a
+PostgreSQL advisory lock. A run that stops keeps the request in `processing` and starts over on the next day; every step can
+be repeated and the `User` row is erased last. Watch these logs:
+
+| Log | Meaning |
+|---|---|
+| `privacy.deletion.failed` | One run stopped: `deletion_id`, `step`, `error` |
+| `privacy.deletion.refused` | The User became an Owner or got a platform role: the request stays scheduled |
+| `privacy.deletions.summary` | Daily: `completed`, `failed`, `overdue`, `enabled`. It is an ERROR when a request is more than one day late |
+
+`PRIVACY_DELETIONS_ENABLED=False` stops new runs. After restoring a backup, run `manage.py reapply_deletions [--dry-run]`
+before the services start: it repeats the deletions listed in `private/deletion-ledger/` of the storage.
 
 `send_email` retries failures to reach the SMTP server (`SMTPConnectError`,
 refused connection, DNS) up to 3 times with backoff; failures after the session
-started are not retried, so a message the server may have accepted is never sent twice. It refuses email classes outside `apps.accounts.emails`.
+started are not retried, so a message the server may have accepted is never sent twice. It refuses email classes outside `ALLOWED_EMAIL_MODULES`.
 
 ---
 

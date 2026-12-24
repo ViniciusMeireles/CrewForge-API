@@ -23,13 +23,16 @@ from apps.accounts.serializers.organization import (
     OrganizationDetailSerializer,
     OrganizationListSerializer,
     OrganizationSerializer,
+    TransferOwnershipSerializer,
 )
 from apps.accounts.serializers.session import SessionSerializer
 from apps.accounts.services.organizations import (
     record_organization_login,
     touch_last_login,
 )
+from apps.accounts.services.ownership import transfer_ownership
 from apps.accounts.services.session import session_data
+from apps.accounts.throttles import SelectiveAuthThrottleMixin
 from apps.accounts.utils.requests import get_member
 from apps.audit.choices import AuditActionChoices
 from apps.billing.payments import end_for_deleted_organization
@@ -94,6 +97,21 @@ _dark_logo_parameter = OpenApiParameter(
             ),
         },
     ),
+    transfer_ownership=extend_schema(
+        tags=Organization.schema_tags(),
+        summary=_('Transfer ownership'),
+        description=_(
+            'Make another active member the owner of the organization of the '
+            'session; you become an admin. Only the owner can do it, and it asks '
+            'for the current password. Both are emailed.'
+        ),
+        request=TransferOwnershipSerializer,
+        responses={
+            http_status.HTTP_204_NO_CONTENT: OpenApiResponse(
+                description=_('Ownership transferred.')
+            ),
+        },
+    ),
     list=extend_schema_list(
         model=Organization,
         responses=OrganizationListSerializer,
@@ -105,7 +123,12 @@ _dark_logo_parameter = OpenApiParameter(
         parameters=[_dark_logo_parameter],
     ),
 )
-class OrganizationViewSet(FilterOptionsMixin, ModelViewSetMixin, viewsets.ModelViewSet):
+class OrganizationViewSet(
+    SelectiveAuthThrottleMixin,
+    FilterOptionsMixin,
+    ModelViewSetMixin,
+    viewsets.ModelViewSet,
+):
     """View for handling organization CRUD operations."""
 
     serializer_class = OrganizationSerializer
@@ -123,6 +146,9 @@ class OrganizationViewSet(FilterOptionsMixin, ModelViewSetMixin, viewsets.ModelV
         OrganizationListSerializer, OrganizationFilter
     )
     filter_backends = [backends.DjangoFilterBackend]
+
+    def is_auth_throttled(self) -> bool:
+        return self.action == 'transfer_ownership'
 
     def get_queryset(self):
         """
@@ -160,6 +186,21 @@ class OrganizationViewSet(FilterOptionsMixin, ModelViewSetMixin, viewsets.ModelV
         elif self.action == 'retrieve':
             return OrganizationDetailSerializer
         return super().get_serializer_class()
+
+    @action(detail=True, methods=['post'], url_path='transfer-ownership')
+    def transfer_ownership(self, request, *args, **kwargs):
+        organization = self.get_object()
+        serializer = TransferOwnershipSerializer(
+            data=request.data, context=self.get_serializer_context()
+        )
+        serializer.is_valid(raise_exception=True)
+        transfer_ownership(
+            request,
+            organization,
+            member_id=serializer.validated_data['member'],
+            by_owner=True,
+        )
+        return Response(status=http_status.HTTP_204_NO_CONTENT)
 
     def perform_destroy(self, instance):
         with self.audited():

@@ -7,3 +7,4 @@ class ImpersonationEndReasonChoices(models.TextChoices):
     EXPIRED = 'expired', _('Expired')
     USER_BLOCKED = 'user_blocked', _('User blocked')
     SIGNED_OUT = 'signed_out', _('Signed out')
+    ACCOUNT_DELETION = 'account_deletion', _('Account deletion')

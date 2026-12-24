@@ -5,6 +5,7 @@ from rest_framework import serializers
 
 from apps.accounts.mixins.serializers import ModelSerializerMixin
 from apps.accounts.utils.language import current_language
+from apps.generics.utils.people import PersonNameSerializerMixin
 
 User = get_user_model()
 
@@ -16,7 +17,9 @@ def run_password_validators(password: str, user) -> None:
         raise serializers.ValidationError(list(exc.messages)) from exc
 
 
-class UserReadySerializer(ModelSerializerMixin, serializers.ModelSerializer):
+class UserReadySerializer(
+    PersonNameSerializerMixin, ModelSerializerMixin, serializers.ModelSerializer
+):
     email_verified = serializers.BooleanField(read_only=True)
 
     class Meta:
@@ -32,14 +35,18 @@ class UserReadySerializer(ModelSerializerMixin, serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class StoredFileOwnerSerializer(ModelSerializerMixin, serializers.ModelSerializer):
+class StoredFileOwnerSerializer(
+    PersonNameSerializerMixin, ModelSerializerMixin, serializers.ModelSerializer
+):
     class Meta:
         model = User
         fields = ['id', 'username', 'first_name', 'last_name']
         read_only_fields = fields
 
 
-class UserSerializer(ModelSerializerMixin, serializers.ModelSerializer):
+class UserSerializer(
+    PersonNameSerializerMixin, ModelSerializerMixin, serializers.ModelSerializer
+):
     """Serializer for creating a user."""
 
     class Meta:
